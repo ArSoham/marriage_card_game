@@ -15,7 +15,7 @@ To play with friends on the same Wi-Fi: `npm run dev -- -H 0.0.0.0` and share `h
 ## Deploy (Supabase + Vercel)
 
 1. **Supabase**: create a project. In *Project Settings → Database → Connection string*, copy the
-   **Transaction pooler** URI (port 6543) and fill in your DB password. From *Project Settings → API*, copy the
+   **Session pooler** URI (port 5432) and fill in your DB password. From *Project Settings → API*, copy the
    Project URL and the `anon` key. Tables are created automatically on the first request (or run `supabase/schema.sql`).
 2. **Vercel**: import this folder (`npx vercel` or via GitHub), then add environment variables:
    - `DATABASE_URL`: the pooler URI
