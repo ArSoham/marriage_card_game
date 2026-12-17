@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+@theme {
+  --color-felt-900: #062e1f;
+  --color-felt-800: #0a3d2a;
+  --color-felt-700: #0f5237;
+  --color-felt-600: #146b47;
+  --color-felt-500: #1b8258;
+  --color-cream: #fbf6e9;
+  --color-cream-dark: #efe5cc;
+  --color-marigold: #f3b229;
+  --color-marigold-dark: #c98a0c;
+  --color-sindoor: #c8282d;
+  --color-ink: #1d1a16;
+  --font-display: var(--font-baloo), ui-rounded, system-ui, sans-serif;
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+}
+
+html,
+body {
+  height: 100%;
+  overscroll-behavior: none;
+}
+
+body {
+  background: var(--color-felt-900);
+  color: #f6f1e3;
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+
+/* Repeated low-opacity "MARRIAGE / VANDOL EDITION" watermark. */
+.watermark {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='170'><g transform='rotate(-18 150 85)' fill='%23ffffff' font-family='Arial Black, Arial, sans-serif' text-anchor='middle'><text x='150' y='80' font-size='30' font-weight='900' letter-spacing='4'>MARRIAGE</text><text x='150' y='104' font-size='13' font-weight='700' letter-spacing='5'>VANDOL EDITION</text></g></svg>");
+  background-repeat: repeat;
+  opacity: 0.045;
+  pointer-events: none;
+}
+
+.felt {
+  background:
+    radial-gradient(ellipse at center, rgba(255, 255, 255, 0.07), transparent 65%),
+    var(--color-felt-700);
+}
+
+.card-back {
+  background-color: #7c1d22;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(243, 178, 41, 0.35) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(-45deg, rgba(243, 178, 41, 0.35) 0 2px, transparent 2px 9px);
+  border: 3px solid #fbf6e9;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
+.game-root {
+  height: 100dvh;
+  width: 100vw;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+/* Card sizes follow the screen height in landscape so 22 cards stay readable on phones. */
+.game-root {
+  --card-h: clamp(62px, 21dvh, 128px);
+  --card-w: calc(var(--card-h) * 0.7);
+  --mini-h: clamp(40px, 12dvh, 100px);
+  --avatar: clamp(38px, 11dvh, 60px);
+}
