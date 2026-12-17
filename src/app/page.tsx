@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Watermark } from "@/components/Avatar";
 import { EntryPanel, Title } from "@/components/EntryPanel";
 import { PlayingCard } from "@/components/PlayingCard";
+import { FullscreenButton } from "@/components/Overlays";
 import { api } from "@/lib/client/session";
 
 export default function Home() {
@@ -13,6 +14,9 @@ export default function Home() {
   return (
     <main className="relative min-h-dvh overflow-x-hidden bg-felt-800">
       <Watermark />
+      <div className="absolute right-3 top-3 z-20">
+        <FullscreenButton />
+      </div>
       <div className="relative z-10 mx-auto flex min-h-dvh max-w-5xl flex-col items-center justify-center gap-5 px-4 py-6 max-lg:landscape:flex-row max-lg:landscape:gap-8">
         <motion.div initial={{ y: -16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="flex flex-col items-center gap-2">
           <div className="flex -space-x-5 [--mini-h:56px] sm:[--mini-h:68px]">

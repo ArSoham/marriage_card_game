@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Crown, Maximize2, X } from "lucide-react";
+import { Crown, Maximize2, Minimize2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CardId, cardLabel, parseCard, SUIT_SYMBOL } from "@/lib/game/cards";
 import { MELD_LABEL } from "@/lib/game/melds";
@@ -24,13 +24,55 @@ export async function enterFullscreen() {
 }
 
 export async function toggleFullscreen() {
-  if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+  if (document.fullscreenElement) await document.exitFullscreen?.().catch(() => {});
   else await enterFullscreen();
 }
 
 export const fullscreenSupported = () =>
   typeof document !== "undefined" &&
   !!(document.documentElement.requestFullscreen || (document.documentElement as { webkitRequestFullscreen?: unknown }).webkitRequestFullscreen);
+
+// Round fullscreen toggle; iPhones have no fullscreen API, so it explains "Add to Home Screen" instead.
+export function FullscreenButton() {
+  const [supported, setSupported] = useState(true);
+  const [standalone, setStandalone] = useState(false);
+  const [isFull, setIsFull] = useState(false);
+  const [hint, setHint] = useState(false);
+  useEffect(() => {
+    setSupported(fullscreenSupported());
+    setStandalone(window.matchMedia?.("(display-mode: standalone), (display-mode: fullscreen)").matches);
+    const on = () => setIsFull(!!document.fullscreenElement);
+    on();
+    document.addEventListener("fullscreenchange", on);
+    return () => document.removeEventListener("fullscreenchange", on);
+  }, []);
+  if (!supported && standalone) return null;
+  return (
+    <div className="relative">
+      <button
+        onClick={() => (supported ? toggleFullscreen() : setHint((v) => !v))}
+        className="grid h-9 w-9 place-items-center rounded-full bg-cream/10"
+        aria-label={isFull ? "Exit fullscreen" : "Fullscreen"}
+      >
+        {isFull ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+      </button>
+      <AnimatePresence>
+        {hint && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            onClick={() => setHint(false)}
+            className="absolute right-0 top-11 z-[95] w-64 rounded-xl bg-cream p-3 text-left text-sm font-bold text-ink shadow-xl"
+          >
+            iPhone ma fullscreen: Safari ko <span className="text-sindoor">Share ⬆</span> thicha, <span className="text-sindoor">Add to Home Screen</span> gara, ani
+            tyo icon bata khola.
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
 
 export function usePortrait() {
   const [portrait, setPortrait] = useState(false);

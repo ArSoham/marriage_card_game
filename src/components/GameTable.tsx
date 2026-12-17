@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDownAZ, ArrowLeft, Eye, Hand as HandIcon, Layers, Maximize2, Minimize2, Smile, Sparkles, Trophy, Wifi, WifiOff } from "lucide-react";
+import { ArrowDownAZ, ArrowLeft, Eye, Hand as HandIcon, Layers, Smile, Sparkles, Trophy, Wifi, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CardId, cardLabel } from "@/lib/game/cards";
@@ -11,7 +11,7 @@ import type { useRoom } from "@/lib/client/useRoom";
 import { Avatar, Watermark } from "./Avatar";
 import { Hand, sortCards, useHandOrder } from "./Hand";
 import {
-  fullscreenSupported,
+  FullscreenButton,
   InfoSheet,
   ReactionBubble,
   ResultModal,
@@ -19,7 +19,6 @@ import {
   StickerPanel,
   TipluPicker,
   TipluReveal,
-  toggleFullscreen,
   usePortrait,
 } from "./Overlays";
 import { CardBack, MeldChip, PlayingCard } from "./PlayingCard";
@@ -51,7 +50,6 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
   const [info, setInfo] = useState(false);
   const [rotateDismissed, setRotateDismissed] = useState(false);
   const [reveal, setReveal] = useState<CardId | null>(null);
-  const [isFull, setIsFull] = useState(false);
   const portrait = usePortrait();
 
   const others = useMemo(() => {
@@ -75,12 +73,6 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
   useEffect(() => {
     if (myTurn && g?.phase === "draw") navigator.vibrate?.(40);
   }, [myTurn, g?.phase]);
-
-  useEffect(() => {
-    const on = () => setIsFull(!!document.fullscreenElement);
-    document.addEventListener("fullscreenchange", on);
-    return () => document.removeEventListener("fullscreenchange", on);
-  }, []);
 
   // Cards flying between the piles and other players.
   const [flights, setFlights] = useState<{ id: number; from: Pos; to: Pos; card?: CardId }[]>([]);
@@ -141,11 +133,7 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
           <button onClick={() => setStickers((v) => !v)} className="grid h-9 w-9 place-items-center rounded-full bg-marigold text-ink" aria-label="Stickers">
             <Smile className="h-5 w-5" />
           </button>
-          {fullscreenSupported() && (
-            <button onClick={toggleFullscreen} className="grid h-9 w-9 place-items-center rounded-full bg-cream/10" aria-label="Fullscreen">
-              {isFull ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-            </button>
-          )}
+          <FullscreenButton />
         </div>
         <AnimatePresence>{stickers && <StickerPanel onSend={room.react} onClose={() => setStickers(false)} />}</AnimatePresence>
       </header>

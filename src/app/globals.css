@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Phones held sideways: little height to spare. */
+@custom-variant short (@media (max-height: 520px));
+
 @theme {
   --color-felt-900: #062e1f;
   --color-felt-800: #0a3d2a;

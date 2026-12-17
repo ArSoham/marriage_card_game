@@ -9,6 +9,7 @@ import type { GameMode, Settings } from "@/lib/game/types";
 import type { useRoom } from "@/lib/client/useRoom";
 import { Avatar, Watermark } from "./Avatar";
 import { Title } from "./EntryPanel";
+import { FullscreenButton } from "./Overlays";
 
 type Room = ReturnType<typeof useRoom>;
 
@@ -48,16 +49,17 @@ export function Lobby({ room, view }: { room: Room; view: RoomView }) {
   return (
     <main className="relative min-h-dvh bg-felt-800">
       <Watermark />
-      <div className="relative z-10 mx-auto flex min-h-dvh max-w-4xl flex-col gap-4 px-4 py-5">
+      <div className="relative z-10 mx-auto flex min-h-dvh max-w-4xl flex-col gap-4 px-4 py-5 short:gap-2 short:py-2">
         <header className="flex items-center justify-between gap-2">
           <Title small />
-          <div className="text-right">
+          <div className="ml-auto text-right">
             <div className="text-xs font-bold uppercase tracking-widest text-cream/60">Room code</div>
-            <div className="font-display text-3xl font-extrabold tracking-[0.25em] text-marigold">{view.code}</div>
+            <div className="font-display text-3xl font-extrabold tracking-[0.25em] text-marigold short:text-2xl">{view.code}</div>
           </div>
+          <FullscreenButton />
         </header>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 short:[&>button]:py-2">
           <button onClick={copy} className="flex items-center gap-2 rounded-xl bg-cream px-4 py-3 font-bold text-ink">
             {copied ? <Check className="h-5 w-5" /> : /Mobi|Android/i.test(globalThis.navigator?.userAgent ?? "") ? <Share2 className="h-5 w-5" /> : <Copy className="h-5 w-5" />}
             {copied ? "Copied!" : "Copy invite link"}
@@ -72,7 +74,7 @@ export function Lobby({ room, view }: { room: Room; view: RoomView }) {
 
         <AnimatePresence>{showSettings && <SettingsPanel view={view} room={room} editable={isHost} />}</AnimatePresence>
 
-        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 short:grid-cols-5 short:gap-2">
           {Array.from({ length: 5 }, (_, i) => view.seats[i]).map((s, i) =>
             s ? (
               <motion.div
@@ -80,37 +82,37 @@ export function Lobby({ room, view }: { room: Room; view: RoomView }) {
                 key={s.playerId}
                 initial={{ scale: 0.9, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                className={`flex items-center gap-3 rounded-2xl border-2 bg-felt-700/90 p-3 ${s.ready ? "border-emerald-400/70" : "border-cream/10"}`}
+                className={`relative flex items-center gap-3 rounded-2xl border-2 bg-felt-700/90 p-3 short:flex-col short:gap-1 short:p-2 short:text-center ${s.ready ? "border-emerald-400/70" : "border-cream/10"}`}
               >
-                <Avatar id={s.avatar} size={52} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 truncate font-display text-lg font-bold">
+                <Avatar id={s.avatar} size="clamp(36px, 10dvh, 52px)" />
+                <div className="min-w-0 flex-1 short:w-full">
+                  <div className="flex items-center gap-1.5 truncate font-display text-lg font-bold short:justify-center short:text-base">
                     {s.isHost && <Crown className="h-4 w-4 shrink-0 text-marigold" />}
                     <span className="truncate">{s.nickname}</span>
-                    {s.playerId === me.playerId && <span className="text-xs text-cream/50">(you)</span>}
+                    {s.playerId === me.playerId && <span className="text-xs text-cream/50 short:hidden">(you)</span>}
                   </div>
-                  <div className="flex items-center gap-2 text-sm text-cream/70">
+                  <div className="flex items-center gap-2 text-sm text-cream/70 short:justify-center short:text-xs">
                     {s.online ? <Wifi className="h-3.5 w-3.5 text-emerald-400" /> : <WifiOff className="h-3.5 w-3.5 text-red-300" />}
                     <span className={s.ready ? "font-bold text-emerald-300" : ""}>{s.ready ? "Ready" : "Not ready"}</span>
-                    {view.round > 0 && <span className="ml-auto font-bold text-marigold">{s.score > 0 ? `+${s.score}` : s.score} pts</span>}
+                    {view.round > 0 && <span className="ml-auto font-bold short:ml-0 text-marigold">{s.score > 0 ? `+${s.score}` : s.score} pts</span>}
                   </div>
                 </div>
                 {isHost && !s.isHost && (
-                  <button onClick={() => room.act({ type: "kick", playerId: s.playerId })} className="rounded-full p-2 text-cream/50 hover:bg-cream/10" aria-label="Remove player">
+                  <button onClick={() => room.act({ type: "kick", playerId: s.playerId })} className="rounded-full p-2 text-cream/50 hover:bg-cream/10 short:absolute short:right-0 short:top-0" aria-label="Remove player">
                     <UserX className="h-4 w-4" />
                   </button>
                 )}
               </motion.div>
             ) : (
-              <div key={`empty-${i}`} className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-cream/15 p-3 text-cream/40">
-                <div className="h-[52px] w-[52px] rounded-full border-2 border-dashed border-cream/20" />
+              <div key={`empty-${i}`} className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-cream/15 p-3 text-cream/40 short:flex-col short:gap-1 short:p-2 short:text-sm">
+                <div className="h-[clamp(36px,10dvh,52px)] w-[clamp(36px,10dvh,52px)] rounded-full border-2 border-dashed border-cream/20" />
                 <span className="font-bold">Saathi kurdai…</span>
               </div>
             ),
           )}
         </section>
 
-        <div className="mt-auto flex flex-col items-center gap-3 pb-2 sm:flex-row sm:justify-center">
+        <div className="mt-auto flex flex-col items-center gap-3 pb-2 sm:flex-row sm:justify-center short:flex-row short:justify-center short:gap-2 short:pb-0 short:[&>button]:w-auto short:[&>button]:py-2.5">
           <button
             onClick={() => room.act({ type: "ready", ready: !me.ready })}
             className={`w-full rounded-xl px-6 py-3.5 font-display text-xl font-extrabold sm:w-auto ${me.ready ? "bg-emerald-500 text-ink" : "bg-cream/15"}`}

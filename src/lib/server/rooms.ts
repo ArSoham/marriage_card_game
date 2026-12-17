@@ -18,11 +18,18 @@ const ping = (code: string, event: string, payload: Record<string, unknown>) =>
 export async function viewRoom(code: string, player: PlayerRow) {
   const store = getStore();
   await store.touch(code, player.id);
-  const [room, online, reactions] = await Promise.all([
+  // allSettled so no query is left running after the response (Vercel freezes the function then).
+  const results = await Promise.allSettled([
     store.readRoom(code),
     store.onlineSince(code, ONLINE_SECONDS),
     store.recentReactions(code, 8000),
-  ]);
+  ] as const);
+  for (const r of results) if (r.status === "rejected") throw r.reason;
+  const [room, online, reactions] = results.map((r) => (r as PromiseFulfilledResult<unknown>).value) as [
+    Awaited<ReturnType<typeof store.readRoom>>,
+    Set<string>,
+    Awaited<ReturnType<typeof store.recentReactions>>,
+  ];
   if (!room) throw new GameError("Room not found. Check the code.");
   const now = Date.now();
   return {

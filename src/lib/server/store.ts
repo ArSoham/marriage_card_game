@@ -73,9 +73,14 @@ alter table vandol.reactions enable row level security;
 
 function pgStore(url: string): Store {
   const local = /localhost|127\.0\.0\.1/.test(url);
-  const sql = postgres(url, { prepare: false, max: 3, idle_timeout: 20, ssl: local ? false : "require" });
+  const sql = postgres(url, { prepare: false, max: 3, idle_timeout: 20, connect_timeout: 10, ssl: local ? false : "require" });
   let ready: Promise<unknown> | null = null;
-  const init = () => (ready ??= sql.unsafe(SCHEMA).catch((e) => ((ready = null), Promise.reject(e))));
+  // DDL locks whole tables, so only run it when the tables are missing (a lock-free check).
+  const setup = async () => {
+    const [r] = await sql`select to_regclass('vandol.reactions') is not null as ok`;
+    if (!r.ok) await sql.begin(async (tx) => (await tx`set local lock_timeout = '5s'`, tx.unsafe(SCHEMA)));
+  };
+  const init = () => (ready ??= setup().catch((e) => ((ready = null), Promise.reject(e))));
   const q = async () => (await init(), sql);
 
   return {
@@ -103,6 +108,7 @@ function pgStore(url: string): Store {
     async withRoom(code, fn) {
       const db = await q();
       return db.begin(async (tx) => {
+        await tx`set local lock_timeout = '5s'`;
         const [r] = await tx`select state, version from vandol.rooms where code = ${code} for update`;
         if (!r) throw new NotFound("Room not found");
         const { state, out } = await fn(r.state as RoomState, r.version);
