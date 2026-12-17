@@ -3,7 +3,15 @@
 import { CardId, isMan, maalRole, parseCard, RANK_LABEL, Suit } from "@/lib/game/cards";
 
 const RED = new Set(["H", "D"]);
-const ROLE_TAG = { tiplu: "T", poplu: "P", jhiplu: "J", alter: "A", man: "M", joker: "★" } as const;
+// Each special card gets its own colour so Maal is readable at a glance.
+export const ROLE_STYLE = {
+  tiplu: { tag: "T", name: "Tiplu", color: "#f5b301", ring: "#f5b301" },
+  poplu: { tag: "P", name: "Poplu", color: "#f97316", ring: "#f97316" },
+  jhiplu: { tag: "J", name: "Jhiplu", color: "#0ea5e9", ring: "#0ea5e9" },
+  alter: { tag: "A", name: "Alter", color: "#a855f7", ring: "#a855f7" },
+  joker: { tag: "★", name: "Joker", color: "#10b981", ring: "#10b981" },
+  man: { tag: "M", name: "Man", color: "#e11d48", ring: "#e11d48" },
+} as const;
 const INK = { red: "#c4161c", black: "#151515" };
 const SERIF = "Georgia, 'Times New Roman', serif";
 type PlainSuit = Exclude<Suit, "M">;
@@ -117,12 +125,21 @@ export function PlayingCard({ id, tiplu, selected, dim, size = "hand", className
   const c = parseCard(id);
   const suit = c.suit as PlainSuit;
   const color = RED.has(c.suit) ? INK.red : INK.black;
+  const style = role ? ROLE_STYLE[role] : man && tiplu ? ROLE_STYLE.man : null;
   return (
     <div
-      className={`relative shrink-0 rounded-[7%/5%] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.35),0_4px_10px_rgba(0,0,0,0.25)] ${
-        selected ? "outline outline-[3px] outline-offset-[-1px] outline-marigold" : ""
-      } ${dim ? "brightness-75" : ""} ${className}`}
-      style={{ height: h, width: `calc(${h} * 0.7)` }}
+      className={`relative shrink-0 rounded-[7%/5%] bg-white transition-shadow ${dim ? "brightness-75" : ""} ${className}`}
+      style={{
+        height: h,
+        width: `calc(${h} * 0.7)`,
+        boxShadow: [
+          selected ? "0 0 0 3px #fff, 0 0 18px 4px rgba(255,214,102,0.85)" : "",
+          style ? `inset 0 0 0 2.5px ${style.ring}` : "",
+          "0 1px 2px rgba(0,0,0,0.35), 0 4px 10px rgba(0,0,0,0.28)",
+        ]
+          .filter(Boolean)
+          .join(", "),
+      }}
     >
       <svg viewBox="0 0 245 350" className="absolute inset-0 h-full w-full" role="img" aria-label={man ? "Joker" : `${RANK_LABEL[c.rank]}${suit}`}>
         <rect x="1" y="1" width="243" height="348" rx="16" fill="#fdfcf8" stroke="#cfc8b8" strokeWidth="2" />
@@ -144,16 +161,24 @@ export function PlayingCard({ id, tiplu, selected, dim, size = "hand", className
           </>
         )}
       </svg>
-      {(role || (man && tiplu)) && (
-        <div
-          className={`absolute right-[5%] top-[3%] grid aspect-square place-items-center rounded-full font-display font-extrabold leading-none text-white shadow ${
-            role === "joker" ? "bg-emerald-600" : "bg-gradient-to-b from-amber-400 to-amber-600"
-          }`}
-          style={{ height: `calc(${h} * 0.15)`, fontSize: `calc(${h} * 0.1)` }}
-          title={role ?? "man"}
-        >
-          {ROLE_TAG[role ?? "man"]}
-        </div>
+      {style && (
+        <>
+          <div
+            className="absolute right-[5%] top-[3%] grid aspect-square place-items-center rounded-full border border-white/80 font-display font-extrabold leading-none text-white shadow"
+            style={{ height: `calc(${h} * 0.16)`, fontSize: `calc(${h} * 0.1)`, background: style.color }}
+            title={style.name}
+          >
+            {style.tag}
+          </div>
+          {size !== "mini" && (
+            <div
+              className="absolute inset-x-[6%] bottom-[3%] rounded-sm text-center font-display font-extrabold uppercase leading-none text-white"
+              style={{ fontSize: `calc(${h} * 0.075)`, padding: `calc(${h} * 0.012) 0`, background: style.color }}
+            >
+              {style.name}
+            </div>
+          )}
+        </>
       )}
     </div>
   );

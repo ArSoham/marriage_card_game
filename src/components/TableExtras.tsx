@@ -9,6 +9,7 @@ import { THROWABLES, throwableOf } from "@/lib/stickers";
 import type { Reaction } from "@/lib/server/store";
 import { Avatar } from "./Avatar";
 import { PlayingCard } from "./PlayingCard";
+import { MaalGrid } from "./TableHud";
 
 export type Pos = { x: number; y: number };
 const fmt = (n: number) => (n > 0 ? `+${n}` : `${n}`);
@@ -24,7 +25,7 @@ export function ThrowMenu({ name, pos, onThrow, onClose }: { name: string; pos: 
         initial={{ scale: 0.6, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.6, opacity: 0 }}
-        className="absolute z-[55] w-[min(70vw,300px)] rounded-3xl border-4 border-white bg-gradient-to-br from-fuchsia-500 via-purple-600 to-indigo-700 p-2 shadow-[0_8px_0_rgba(0,0,0,0.35)]"
+        className="absolute z-[55] w-[min(70vw,300px)] rounded-3xl border-2 border-amber-300/70 bg-gradient-to-br from-[#14533a] to-[#0a2e20] p-2 shadow-2xl"
         style={{ ...side, top: below ? `${pos.y + 22}%` : undefined, bottom: below ? undefined : `${100 - pos.y + 4}%` }}
       >
         <div className="mb-1 flex items-center justify-between px-1">
@@ -98,7 +99,7 @@ export function TableSheet({ view, toWin, onClose, initial = "points" }: { view:
         initial={{ y: 30, rotate: -1 }}
         animate={{ y: 0, rotate: 0 }}
         onClick={(e) => e.stopPropagation()}
-        className="relative flex max-h-full w-full max-w-2xl flex-col overflow-hidden rounded-3xl border-4 border-white/90 bg-[#24164a] shadow-[0_10px_0_rgba(0,0,0,0.4)]"
+        className="relative flex max-h-full w-full max-w-2xl flex-col overflow-hidden rounded-3xl border-2 border-amber-300/50 bg-[#0d3324] shadow-2xl"
       >
         <div className="flex items-center gap-1 overflow-x-auto bg-black/25 p-1.5 no-scrollbar">
           {tabs.map(([id, label]) => (
@@ -134,7 +135,7 @@ export function PointsTable({ view }: { view: RoomView }) {
       <table className="w-full min-w-[320px] border-separate border-spacing-0 text-center">
         <thead>
           <tr>
-            <th className="sticky left-0 bg-[#24164a] px-1 py-1 text-left text-xs uppercase text-white/50">Round</th>
+            <th className="sticky left-0 bg-[#0d3324] px-1 py-1 text-left text-xs uppercase text-white/50">Round</th>
             {players.map((p) => (
               <th key={p.playerId} className="px-1 py-1">
                 <div className="flex flex-col items-center gap-0.5">
@@ -175,7 +176,7 @@ export function PointsTable({ view }: { view: RoomView }) {
             </tr>
           ))}
           <tr>
-            <td className="sticky left-0 bg-[#24164a] px-1 py-2 text-left font-display font-extrabold text-marigold">Total</td>
+            <td className="sticky left-0 bg-[#0d3324] px-1 py-2 text-left font-display font-extrabold text-marigold">Total</td>
             {players.map((p) => (
               <td key={p.playerId} className="px-1 py-2">
                 <span className="rounded-full bg-marigold px-2 py-0.5 font-display text-base font-extrabold text-ink">{fmt(p.score)}</span>
@@ -213,6 +214,7 @@ function MaalTab({ view, toWin }: { view: RoomView; toWin: number | null }) {
           {toWin !== null && <div className="text-white/80">{toWin === 0 ? "🔥 You can finish now!" : `🎯 ${toWin} more card${toWin > 1 ? "s" : ""} to win`}</div>}
         </div>
       </div>
+      <MaalGrid view={view} />
       <ul className="space-y-1">
         {maal?.lines.length ? maal.lines.map((l) => <li key={l}>💎 {l}</li>) : <li className="text-white/60">No maal cards in your hand yet.</li>}
       </ul>
@@ -256,6 +258,8 @@ function Rules({ view }: { view: RoomView }) {
         <li>👆 Drag the stock or the discard card down into your hand to draw (or tap it).</li>
         <li>🃏 Drag a card up onto the discard pile to throw it. Drag sideways to rearrange.</li>
         <li>✋ Tap cards to select several, then press Show, Expose or Finish.</li>
+        <li>🧩 Drag cards next to each other to build groups. Labels say if a group is a valid combination; tap a red label to see why not.</li>
+        <li>✨ Auto arranges your hand; ↶ undoes your last rearrangement.</li>
         <li>👀 Show 3 pure sequences / tunnelas, or 7 dublees, to see the Tiplu and your Maal.</li>
         <li>🍅 Tap another player&apos;s face to throw something at them.</li>
       </ul>

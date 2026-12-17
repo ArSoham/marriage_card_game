@@ -47,11 +47,13 @@ export type Action =
   | { type: "autoPlay" }
   | { type: "nextRound" }
   | { type: "toLobby" }
-  | { type: "endSession" };
+  | { type: "endSession" }
+  | { type: "chat"; text: string };
 
 export interface ActionContext {
   offline: Set<string>; // player ids whose connection has gone quiet
   rand?: () => number;
+  now?: number;
 }
 
 export function newRoom(code: string, host: Seat): RoomState {
@@ -248,6 +250,16 @@ export function applyAction(state: RoomState, playerId: string, action: Action, 
   const hostOnly = () => !isHost && fail("Only the host can do that");
 
   switch (action.type) {
+    case "chat": {
+      const text = String(action.text ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 120);
+      if (!text) fail("Write a message first");
+      const now = ctx.now ?? Date.now();
+      const chat = s.chat ?? [];
+      const last = [...chat].reverse().find((m) => m.playerId === playerId);
+      if (last && now - last.at < 1000) fail("Slow down a little");
+      s.chat = [...chat, { id: (chat[chat.length - 1]?.id ?? 0) + 1, playerId, text, at: now }].slice(-40);
+      return s;
+    }
     case "ready": {
       if (s.status === "playing") fail("Round in progress");
       me.ready = !!action.ready;

@@ -129,4 +129,12 @@ export interface RoomState {
   log: string[];
   actionIds: string[];
   history?: RoundSummary[];
+  chat?: ChatMessage[];
+}
+
+export interface ChatMessage {
+  id: number;
+  playerId: string;
+  text: string;
+  at: number;
 }

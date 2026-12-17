@@ -187,3 +187,18 @@ describe("Nepali (Bhoos) rules", () => {
     expect(s.game!.tiplu!.startsWith("M")).toBe(false);
   });
 });
+
+describe("chat", () => {
+  const room = () => joinRoom(newRoom("CHATS", { playerId: "a", nickname: "A", avatar: "tiger", ready: true }), { playerId: "b", nickname: "B", avatar: "yak", ready: false });
+  it("stores trimmed messages and rate-limits", () => {
+    let s = applyAction(room(), "a", { type: "chat", text: "  namaste \u0007 " }, { offline: new Set(), now: 1000 });
+    expect(s.chat?.[0]).toMatchObject({ id: 1, playerId: "a", text: "namaste" });
+    expect(() => applyAction(s, "a", { type: "chat", text: "again" }, { offline: new Set(), now: 1500 })).toThrow(GameError);
+    s = applyAction(s, "b", { type: "chat", text: "hi" }, { offline: new Set(), now: 1500 });
+    expect(viewFor(s, 1, "a", new Set()).chat).toHaveLength(2);
+  });
+  it("rejects empty and outsider messages", () => {
+    expect(() => applyAction(room(), "a", { type: "chat", text: "   " }, { offline: new Set() })).toThrow(GameError);
+    expect(() => applyAction(room(), "zz", { type: "chat", text: "hey" }, { offline: new Set() })).toThrow(GameError);
+  });
+});

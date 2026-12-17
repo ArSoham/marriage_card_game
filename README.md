@@ -47,6 +47,16 @@ Based on Bhoos' guide (bhoos.games/blog/learn-to-play-the-best-marriage-card-gam
   Tunnela: normal 5, joker 10, poplu/jhiplu 20, alter/man 35 · winner gets 3 from each seen and 10 from each unseen player.
 - Modes: Standard, Murder (unseen players' Maal doesn't count), Kidnap (winner takes unseen players' Maal).
 
+## Playing
+
+- Drag cards sideways to reorder them or to build groups; each group is labelled live (pure sequence, trial, dublee,
+  or why it is invalid: tap the red label). Wand = auto-arrange, ♠♥ = sort by suit, A→Z = sort by rank, ↶ = undo.
+- Tap cards to select; with 2+ selected, Group puts them together. Drag a card onto the discard pile to throw it,
+  or drag the stock / discard card into your hand to draw.
+- The top bar counts your Maal by type (Tiplu, Poplu, Jhiplu, Alter, Joker, Man); before seeing it shows how many
+  pure sequences / dublees you have toward a Show.
+- Chat, stickers, throwables, sound on/off and the invite link (tap the room code) are in the top bar.
+
 ## Tests
 
 ```bash

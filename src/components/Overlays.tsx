@@ -8,7 +8,7 @@ import { MELD_LABEL } from "@/lib/game/melds";
 import type { RoomView } from "@/lib/game/view";
 import { QUICK_CHATS, STICKERS } from "@/lib/stickers";
 import { Avatar } from "./Avatar";
-import { CardBack, MeldChip, PlayingCard } from "./PlayingCard";
+import { CardBack, MeldChip, PlayingCard, ROLE_STYLE } from "./PlayingCard";
 import { StickerFace } from "./StickerFace";
 import { PointsTable } from "./TableExtras";
 
@@ -138,14 +138,15 @@ export function TipluPicker({ count, onPick, busy }: { count: number; onPick: (i
   );
 }
 
-export function TipluReveal({ tiplu, onClose }: { tiplu: CardId; onClose: () => void }) {
+export function TipluReveal({ tiplu, onClose, counts }: { tiplu: CardId; onClose: () => void; counts?: Record<string, number> }) {
   const c = parseCard(tiplu);
   const up = (c.rank % 13) + 1;
   const down = ((c.rank + 11) % 13) + 1;
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 bg-black/70 p-4">
-      <h2 className="font-display text-3xl font-extrabold text-marigold">Maal dekhiyo!</h2>
-      <div className="flex items-end gap-3 [--card-h:110px]">
+      <motion.div initial={{ scale: 0.4, rotate: -10 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} className="absolute h-[60vmin] w-[60vmin] rounded-full bg-[radial-gradient(circle,rgba(245,179,1,0.35),transparent_65%)]" />
+      <h2 className="relative font-display text-3xl font-extrabold text-marigold drop-shadow-[0_2px_0_rgba(0,0,0,0.5)]">Maal dekhiyo!</h2>
+      <div className="relative flex items-end gap-3 [--card-h:110px]">
         {[
           [`${c.suit}-${down}-0`, "Jhiplu"],
           [tiplu, "Tiplu"],
@@ -157,10 +158,26 @@ export function TipluReveal({ tiplu, onClose }: { tiplu: CardId; onClose: () => 
           </motion.div>
         ))}
       </div>
-      <p className="max-w-sm text-center text-sm text-cream/80">
+      {counts && (
+        <div className="relative flex flex-wrap justify-center gap-1">
+          {(["tiplu", "poplu", "jhiplu", "alter", "joker", "man"] as const).map((k, i) => (
+            <motion.span
+              key={k}
+              initial={{ y: 10, opacity: 0 }}
+              animate={{ y: 0, opacity: counts[k] ? 1 : 0.4 }}
+              transition={{ delay: 0.5 + i * 0.08 }}
+              className="rounded-full px-2.5 py-1 text-sm font-extrabold text-white"
+              style={{ background: ROLE_STYLE[k].color }}
+            >
+              {ROLE_STYLE[k].name} {counts[k]}
+            </motion.span>
+          ))}
+        </div>
+      )}
+      <p className="relative max-w-sm text-center text-sm text-cream/80">
         The same-colour {cardLabel(tiplu).replace(SUIT_SYMBOL[c.suit], "")} is the Alter (A); other-colour ones are ordinary jokers (★). Man cards (M) are wild too.
       </p>
-      <button className="rounded-xl bg-marigold px-6 py-2.5 font-bold text-ink">Thik chha</button>
+      <button className="relative rounded-xl bg-marigold px-6 py-2.5 font-bold text-ink">Thik chha</button>
     </motion.div>
   );
 }
@@ -170,6 +187,8 @@ const fmt = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 export function ResultModal({ view, isHost, onNext, onLobby, busy }: { view: RoomView; isHost: boolean; onNext: () => void; onLobby: () => void; busy: boolean }) {
   const r = view.result!;
   const winner = r.players.find((p) => p.playerId === r.winnerId);
+  const myId = view.seats[view.me?.seat ?? 0]?.playerId;
+  const mine = r.players.find((p) => p.playerId === myId);
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-2">
       {winner && <Confetti />}
@@ -181,7 +200,7 @@ export function ResultModal({ view, isHost, onNext, onLobby, busy }: { view: Roo
                 <Avatar id={winner.avatar} size={48} ring="ring-4 ring-marigold" />
               </motion.div>
               <div className="min-w-0 flex-1">
-                <div className="truncate font-display text-2xl font-extrabold text-marigold">{winner.nickname} jityo! 🎉</div>
+                <div className="truncate font-display text-2xl font-extrabold text-marigold">{winner.playerId === myId ? "Timi jityau! 🏆" : `${winner.nickname} jityo! 🎉`}</div>
                 <div className="text-sm text-cream/70">
                   Round {r.round} · {r.byDublees ? "8 Dublees" : "Went out"} · <span className="capitalize">{r.mode}</span>
                   {r.tiplu && <> · Tiplu {cardLabel(r.tiplu)}</>}
@@ -190,6 +209,17 @@ export function ResultModal({ view, isHost, onNext, onLobby, busy }: { view: Roo
             </>
           ) : (
             <div className="font-display text-2xl font-extrabold">Round {r.round} ended: no winner</div>
+          )}
+          {mine && (
+            <motion.div
+              initial={{ scale: 0.4, rotate: -10 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ type: "spring", delay: 0.3 }}
+              className={`shrink-0 rounded-2xl px-3 py-1 text-center font-display font-extrabold ${mine.delta >= 0 ? "bg-emerald-500 text-ink" : "bg-rose-600 text-white"}`}
+            >
+              <div className="text-[10px] uppercase tracking-wider opacity-80">You</div>
+              <div className="text-xl leading-none">{fmt(mine.delta)}</div>
+            </motion.div>
           )}
         </div>
         <div className="no-scrollbar flex-1 overflow-y-auto px-2 py-2 sm:px-4">
@@ -306,7 +336,7 @@ export function StickerPanel({ onSend, onClose }: { onSend: (kind: string) => vo
 export function ReactionBubble({ reaction, below }: { reaction?: { id: number; kind: string }; below?: boolean }) {
   const kind = reaction?.kind;
   const sticker = kind && STICKERS.find((s) => s.id === kind);
-  const chat = kind?.startsWith("chat:") ? QUICK_CHATS[Number(kind.slice(5))] : null;
+  const chat = kind?.startsWith("chat:") ? QUICK_CHATS[Number(kind.slice(5))] : kind?.startsWith("text:") ? kind.slice(5) : null;
   return (
     <AnimatePresence>
       {kind && (
@@ -323,7 +353,7 @@ export function ReactionBubble({ reaction, below }: { reaction?: { id: number; k
               <span className="whitespace-nowrap font-display text-sm font-extrabold text-sindoor">{sticker.text}</span>
             </div>
           ) : (
-            <div className="whitespace-nowrap rounded-2xl bg-cream px-3 py-1.5 font-bold text-ink shadow-xl">{chat}</div>
+            <div className="max-w-[40vw] truncate whitespace-nowrap rounded-2xl bg-cream px-3 py-1.5 font-bold text-ink shadow-xl">{chat}</div>
           )}
         </motion.div>
       )}
