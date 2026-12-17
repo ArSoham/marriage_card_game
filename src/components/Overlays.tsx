@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { CardId, cardLabel, parseCard, SUIT_SYMBOL } from "@/lib/game/cards";
 import { MELD_LABEL } from "@/lib/game/melds";
 import type { RoomView } from "@/lib/game/view";
-import { QUICK_CHATS, STICKERS } from "@/lib/stickers";
+import { emojiOf, QUICK_CHATS, slangOf, STICKERS } from "@/lib/stickers";
 import { Avatar } from "./Avatar";
 import { CardBack, MeldChip, PlayingCard, ROLE_STYLE } from "./PlayingCard";
 import { StickerFace } from "./StickerFace";
@@ -160,7 +160,7 @@ export function TipluReveal({ tiplu, onClose, counts }: { tiplu: CardId; onClose
       </div>
       {counts && (
         <div className="relative flex flex-wrap justify-center gap-1">
-          {(["tiplu", "poplu", "jhiplu", "alter", "joker", "man"] as const).map((k, i) => (
+          {(["tiplu", "poplu", "jhiplu", "joker"] as const).map((k, i) => (
             <motion.span
               key={k}
               initial={{ y: 10, opacity: 0 }}
@@ -175,7 +175,7 @@ export function TipluReveal({ tiplu, onClose, counts }: { tiplu: CardId; onClose
         </div>
       )}
       <p className="relative max-w-sm text-center text-sm text-cream/80">
-        The same-colour {cardLabel(tiplu).replace(SUIT_SYMBOL[c.suit], "")} is the Alter (A); other-colour ones are ordinary jokers (★). Man cards (M) are wild too.
+        Tiplu, Poplu and Jhiplu are your Maal and score points. The {cardLabel(tiplu).replace(SUIT_SYMBOL[c.suit], "")}s of the other suits are ordinary jokers (★): wild, no points.
       </p>
       <button className="relative rounded-xl bg-marigold px-6 py-2.5 font-bold text-ink">Thik chha</button>
     </motion.div>
@@ -311,43 +311,47 @@ function Confetti() {
   );
 }
 
-export function StickerPanel({ onSend, onClose }: { onSend: (kind: string) => void; onClose: () => void }) {
-  return (
-    <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="absolute right-1 top-12 z-[55] w-[min(92vw,420px)] rounded-2xl border border-cream/15 bg-felt-900/95 p-2 shadow-2xl">
-      <div className="grid grid-cols-6 gap-1">
-        {STICKERS.map((s) => (
-          <button key={s.id} onClick={() => (onSend(s.id), onClose())} className="flex flex-col items-center rounded-xl p-1 hover:bg-cream/10">
-            <StickerFace face={s.face} size={36} />
-            <span className="text-center text-[9px] font-bold leading-tight">{s.text}</span>
-          </button>
-        ))}
-      </div>
-      <div className="mt-2 flex flex-wrap gap-1">
-        {QUICK_CHATS.map((t, i) => (
-          <button key={t} onClick={() => (onSend(`chat:${i}`), onClose())} className="rounded-full bg-cream/10 px-2.5 py-1 text-xs font-bold hover:bg-cream/20">
-            {t}
-          </button>
-        ))}
-      </div>
-    </motion.div>
-  );
-}
-
 export function ReactionBubble({ reaction, below }: { reaction?: { id: number; kind: string }; below?: boolean }) {
   const kind = reaction?.kind;
   const sticker = kind && STICKERS.find((s) => s.id === kind);
+  const slang = kind ? slangOf(kind) : undefined;
+  const emoji = kind ? emojiOf(kind) : undefined;
   const chat = kind?.startsWith("chat:") ? QUICK_CHATS[Number(kind.slice(5))] : kind?.startsWith("text:") ? kind.slice(5) : null;
+  const pos = `pointer-events-none absolute left-1/2 z-40 -translate-x-1/2 ${below ? "top-full mt-1" : "bottom-full mb-1"}`;
   return (
     <AnimatePresence>
-      {kind && (
+      {kind && emoji && (
+        <div key={reaction!.id} className={pos}>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <motion.span
+              key={i}
+              className="absolute left-1/2 top-0 text-4xl drop-shadow-[0_3px_3px_rgba(0,0,0,0.5)]"
+              initial={{ x: "-50%", y: 0, scale: 0.3, opacity: 1 }}
+              animate={{ x: `${-50 + (i - 2) * 55}%`, y: below ? 60 + i * 8 : -60 - i * 10, scale: i === 2 ? 1.6 : 1.1, rotate: (i - 2) * 18, opacity: [1, 1, 0] }}
+              transition={{ duration: 1.6, delay: i * 0.06, ease: "easeOut" }}
+            >
+              {emoji}
+            </motion.span>
+          ))}
+        </div>
+      )}
+      {kind && !emoji && (
         <motion.div
           key={reaction!.id}
-          initial={{ scale: 0, y: 10, opacity: 0 }}
-          animate={{ scale: 1, y: 0, opacity: 1, rotate: [0, -6, 6, 0] }}
+          initial={{ scale: 0, y: 10, opacity: 0, rotate: -12 }}
+          animate={{ scale: 1, y: 0, opacity: 1, rotate: [0, -5, 5, 0] }}
           exit={{ scale: 0.6, opacity: 0 }}
-          className={`pointer-events-none absolute left-1/2 z-40 -translate-x-1/2 ${below ? "top-full mt-1" : "bottom-full mb-1"}`}
+          transition={{ type: "spring", stiffness: 380, damping: 14 }}
+          className={pos}
         >
-          {sticker ? (
+          {slang ? (
+            <div className="flex flex-col items-center whitespace-nowrap rounded-2xl border-2 border-white bg-gradient-to-br from-fuchsia-500 via-rose-500 to-amber-400 px-3 py-1 text-white shadow-xl">
+              <span className="text-lg font-extrabold leading-tight drop-shadow">
+                {slang.emoji} {slang.deva}
+              </span>
+              <span className="text-[11px] font-bold opacity-90">{slang.roman}</span>
+            </div>
+          ) : sticker ? (
             <div className="flex flex-col items-center rounded-2xl bg-cream px-2 py-1 text-ink shadow-xl">
               <StickerFace face={sticker.face} size={44} />
               <span className="whitespace-nowrap font-display text-sm font-extrabold text-sindoor">{sticker.text}</span>
@@ -360,4 +364,3 @@ export function ReactionBubble({ reaction, below }: { reaction?: { id: number; k
     </AnimatePresence>
   );
 }
-

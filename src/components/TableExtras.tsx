@@ -3,13 +3,10 @@
 import { motion } from "framer-motion";
 import { X } from "lucide-react";
 import { useState } from "react";
-import { cardLabel } from "@/lib/game/cards";
 import type { RoomView } from "@/lib/game/view";
 import { THROWABLES, throwableOf } from "@/lib/stickers";
 import type { Reaction } from "@/lib/server/store";
 import { Avatar } from "./Avatar";
-import { PlayingCard } from "./PlayingCard";
-import { MaalGrid } from "./TableHud";
 
 export type Pos = { x: number; y: number };
 const fmt = (n: number) => (n > 0 ? `+${n}` : `${n}`);
@@ -82,15 +79,13 @@ export function FlyingThrow({ reaction, from, to }: { reaction: Reaction; from: 
   );
 }
 
-type Tab = "points" | "maal" | "moves" | "rules";
+type Tab = "points" | "rules";
 
 // Scores, Marriage points table, Maal, move history and rules in one sheet.
-export function TableSheet({ view, toWin, onClose, initial = "points" }: { view: RoomView; toWin: number | null; onClose: () => void; initial?: Tab }) {
+export function TableSheet({ view, onClose, initial = "points" }: { view: RoomView; onClose: () => void; initial?: Tab }) {
   const [tab, setTab] = useState<Tab>(initial);
   const tabs: [Tab, string][] = [
     ["points", "🏆 Points"],
-    ["maal", "💰 Maal"],
-    ["moves", "📜 Moves"],
     ["rules", "📖 Rules"],
   ];
   return (
@@ -117,8 +112,6 @@ export function TableSheet({ view, toWin, onClose, initial = "points" }: { view:
         </div>
         <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto p-3 text-sm">
           {tab === "points" && <PointsTable view={view} />}
-          {tab === "maal" && <MaalTab view={view} toWin={toWin} />}
-          {tab === "moves" && <Moves view={view} />}
           {tab === "rules" && <Rules view={view} />}
         </div>
       </motion.div>
@@ -189,81 +182,47 @@ export function PointsTable({ view }: { view: RoomView }) {
   );
 }
 
-function MaalTab({ view, toWin }: { view: RoomView; toWin: number | null }) {
-  const g = view.game;
-  const maal = view.me?.maal;
-  if (!g?.tiplu)
-    return (
-      <p className="py-4 text-center text-white/70">
-        🙈 Maal is hidden until you see.
-        <br />
-        Show 3 pure sequences / tunnelas (or 7 dublees) to see the Tiplu.
-      </p>
-    );
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-3 [--mini-h:84px]">
-        <PlayingCard id={g.tiplu} tiplu={g.tiplu} size="mini" />
-        <div>
-          <div className="font-display text-xl font-extrabold">
-            Tiplu: <span className="text-marigold">{cardLabel(g.tiplu)}</span>
-          </div>
-          <div className="text-white/80">
-            Your maal: <b className="text-marigold">{maal?.points ?? 0} pts</b>
-          </div>
-          {toWin !== null && <div className="text-white/80">{toWin === 0 ? "🔥 You can finish now!" : `🎯 ${toWin} more card${toWin > 1 ? "s" : ""} to win`}</div>}
-        </div>
-      </div>
-      <MaalGrid view={view} />
-      <ul className="space-y-1">
-        {maal?.lines.length ? maal.lines.map((l) => <li key={l}>💎 {l}</li>) : <li className="text-white/60">No maal cards in your hand yet.</li>}
-      </ul>
-    </div>
-  );
-}
-
-function Moves({ view }: { view: RoomView }) {
-  const lines = [...view.log].reverse();
-  return (
-    <ol className="space-y-1">
-      {lines.map((l, i) => (
-        <motion.li key={`${view.log.length - i}-${l}`} initial={i === 0 ? { x: -10, opacity: 0 } : false} animate={{ x: 0, opacity: 1 }} className={`rounded-xl px-2 py-1 ${i === 0 ? "bg-marigold/20 font-bold" : "bg-white/5"}`}>
-          {l}
-        </motion.li>
-      ))}
-    </ol>
-  );
-}
-
 function Rules({ view }: { view: RoomView }) {
   const sc = view.settings.scoring;
+  const t = sc.tunnela;
   return (
-    <div className="space-y-2 text-white/85">
-      <p className="font-display text-lg font-extrabold text-marigold">
-        Mode: <span className="capitalize">{view.settings.mode}</span>
-      </p>
-      <ul className="space-y-1">
-        <li>Tiplu: {sc.tiplu.join(" / ")} · Poplu/Jhiplu: {sc.popluJhiplu.join(" / ")}</li>
-        <li>Alter: {sc.alter.join(" / ")} · Man: {sc.man.join(" / ")}</li>
-        <li>Marriage: {sc.marriage[0]} · Two marriages: {sc.marriage[1]}</li>
-        <li>
-          Tunnela: normal {sc.tunnela.normal}, joker {sc.tunnela.joker}, poplu/jhiplu {sc.tunnela.poplu}/{sc.tunnela.jhiplu}, alter {sc.tunnela.alter}, man {sc.tunnela.man}
-        </li>
-        <li>
-          Winner gets {sc.outSeen} from each seen, {sc.outUnseen} from each unseen player · 8 dublee bonus {sc.dubleeBonus}
-        </li>
-      </ul>
-      <p className="font-display text-lg font-extrabold text-marigold">How to play</p>
-      <ul className="space-y-1">
-        <li>👆 Drag the stock or the discard card down into your hand to draw (or tap it).</li>
-        <li>🃏 Drag a card up onto the discard pile to throw it. Drag sideways to rearrange.</li>
-        <li>✋ Tap cards to select several, then press Show, Expose or Finish.</li>
-        <li>🧩 Drag cards next to each other to build groups. Labels say if a group is a valid combination; tap a red label to see why not.</li>
-        <li>✨ Auto arranges your hand; ↶ undoes your last rearrangement.</li>
-        <li>👀 Show 3 pure sequences / tunnelas, or 7 dublees, to see the Tiplu and your Maal.</li>
-        <li>🍅 Tap another player&apos;s face to throw something at them.</li>
-      </ul>
+    <div className="space-y-3 text-white/85">
+      <section>
+        <p className="font-display text-lg font-extrabold text-amber-300">How a round goes</p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>3 decks, 156 cards, no printed jokers. Everyone gets 21 cards.</li>
+          <li>Dealt a tunnela (3 identical cards)? Expose it before your first draw to earn tunnela points ({t.normal} for a normal one). Hidden tunnelas earn nothing.</li>
+          <li>Your turn: drag a card from the deck or the discard pile into your hand, then drag one card onto the discard pile. You can&apos;t throw back the card you just picked up.</li>
+          <li>Show 3 pure sequences or tunnelas (or 7 dublees) to see the Maal. The first to show picks the Tiplu at random.</li>
+          <li>After seeing, make 4 more 3-card melds and throw your last card to go out (or complete an 8th dublee). After seeing you can&apos;t pick up a discarded wild card.</li>
+        </ul>
+      </section>
+      <section>
+        <p className="font-display text-lg font-extrabold text-amber-300">Melds (always 3 cards)</p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li><b>Pure sequence</b>: 3 in a row, same suit, no wild card. Ace is high or low, never K-A-2.</li>
+          <li><b>Tunnela</b>: 3 identical cards. <b>Trial</b>: same rank, 3 different suits.</li>
+          <li>After seeing: <b>dirty sequence / trial</b> = 2 cards plus a wild card. Wild cards can&apos;t make tunnelas or dublees.</li>
+        </ul>
+      </section>
+      <section>
+        <p className="font-display text-lg font-extrabold text-amber-300">Maal</p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li><b>Tiplu</b> is the hidden card; <b>Poplu</b> is one above it, <b>Jhiplu</b> one below (same suit; Ace sits above King).</li>
+          <li>The Tiplu&apos;s rank in other suits are <b>ordinary jokers</b>: wild, no points.</li>
+          <li>Tiplu {sc.tiplu[0]} (two: {sc.tiplu[1]}) · Poplu/Jhiplu {sc.popluJhiplu.join(" / ")} · Marriage (Jhiplu+Tiplu+Poplu) {sc.marriage[0]}, two {sc.marriage[1]}.</li>
+          <li>Exposed tunnelas: normal {t.normal}, joker {t.joker}, tiplu {t.tiplu}, poplu {t.poplu}, jhiplu {t.jhiplu}.</li>
+        </ul>
+      </section>
+      <section>
+        <p className="font-display text-lg font-extrabold text-amber-300">Points</p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Only players who have seen score their Maal and tunnelas.</li>
+          <li>Everyone settles Maal differences with everyone else.</li>
+          <li>The winner gets {sc.outSeen} from each seen player and {sc.outUnseen} from each unseen one (+{sc.dubleeBonus} each when going out with 8 dublees).</li>
+          {view.settings.mode === "kidnap" && <li>Kidnap: the winner also takes the Maal of unseen players.</li>}
+        </ul>
+      </section>
     </div>
   );
 }
-

@@ -60,8 +60,8 @@ export function cardLabel(id: CardId): string {
 const up = (r: number) => (r % 13) + 1;
 const down = (r: number) => ((r + 11) % 13) + 1;
 
-// tiplu/poplu/jhiplu/alter/man score as Maal; "joker" (same rank, other colour) is wild but scores nothing.
-export type MaalRole = "tiplu" | "poplu" | "jhiplu" | "alter" | "man" | "joker" | null;
+// Tiplu, poplu and jhiplu are the maal and score; "joker" (the Tiplu's rank in another suit) is wild but scores nothing.
+export type MaalRole = "tiplu" | "poplu" | "jhiplu" | "man" | "joker" | null;
 
 export function maalRole(id: CardId, tiplu: CardId | null): MaalRole {
   if (!tiplu) return null;
@@ -74,7 +74,7 @@ export function maalRole(id: CardId, tiplu: CardId | null): MaalRole {
     if (c.rank === down(t.rank)) return "jhiplu";
     return null;
   }
-  if (c.rank === t.rank) return isRed(c.suit) === isRed(t.suit) ? "alter" : "joker";
+  if (c.rank === t.rank) return "joker";
   return null;
 }
 

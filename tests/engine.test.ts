@@ -40,7 +40,7 @@ describe("scoring", () => {
   it("counts marriage and singles", () => {
     const m = countMaal(["D-6-0", "D-7-0", "D-8-0", "D-8-1"], "D-7-0", DEFAULT_SCORING);
     expect(m.marriages).toBe(1);
-    expect(m.points).toBe(15 + 2);
+    expect(m.points).toBe(10 + 2); // marriage 10 instead of its cards, plus one poplu
   });
   it("settles zero-sum with winner bonus", () => {
     const out = settle(
@@ -50,12 +50,12 @@ describe("scoring", () => {
         { playerId: "c", seen: null, rawMaal: 4, tunnelaPoints: 0 },
       ],
       "a",
-      "murder",
+      "standard",
       DEFAULT_SCORING,
       false,
     );
     expect(out.reduce((s, x) => s + x.delta, 0)).toBe(0);
-    // murder: c's maal ignored. totals 5,2,0 -> sum 7: a=15-7+3+10, b=6-7-3, c=0-7-10
+    // unseen c's maal never counts. totals 5,2,0 -> sum 7: a=15-7+3+10, b=6-7-3, c=0-7-10
     expect(out.map((x) => x.delta)).toEqual([21, -4, -17]);
   });
   it("kidnap moves unseen maal to winner", () => {
@@ -85,7 +85,8 @@ describe("engine", () => {
     const s = twoPlayerRoom();
     const g = s.game!;
     expect(g.players.every((p) => p.hand.length === 21)).toBe(true);
-    expect(g.stock.length + g.discard.length).toBe(159 - 42);
+    expect(g.stock.length + g.discard.length).toBe(156 - 42);
+    expect([...g.stock, ...g.players.flatMap((p) => p.hand)].some((c) => c.startsWith("M"))).toBe(false);
     const cur = g.players[g.turn].playerId;
     const other = cur === "a" ? "b" : "a";
     expect(() => applyAction(s, other, { type: "drawStock" }, ctx)).toThrow(GameError);
@@ -126,8 +127,10 @@ describe("engine", () => {
     expect(s.game!.phase).toBe("pickTiplu");
     s = applyAction(s, "a", { type: "pickTiplu", index: 0 }, ctx);
     expect(s.game!.tiplu).toBeTruthy();
-    s = applyAction(s, "a", { type: "finish", discard: "D-5-2" }, ctx);
+    // Throwing the last card goes out.
+    s = applyAction(s, "a", { type: "discard", card: "D-5-2" }, ctx);
     expect(s.status).toBe("roundEnd");
+    expect(s.moves?.at(-1)).toMatchObject({ type: "won", card: "D-5-2" });
     expect(s.result!.winnerId).toBe("a");
     expect(s.result!.players.reduce((x, p) => x + p.delta, 0)).toBe(0);
   });
@@ -146,45 +149,48 @@ describe("engine", () => {
   });
 });
 
-describe("Nepali (Bhoos) rules", () => {
-  it("alter, ordinary joker and man card roles", () => {
-    expect(maalRole("H-3-0", "D-3-0")).toBe("alter");
+describe("rules.pdf", () => {
+  it("other suits of the Tiplu's rank are ordinary jokers (no alter)", () => {
+    expect(maalRole("H-3-0", "D-3-0")).toBe("joker");
     expect(maalRole("C-3-0", "D-3-0")).toBe("joker");
-    expect(maalRole("M-0-1", "D-3-0")).toBe("man");
+    expect(maalRole("D-4-0", "D-3-0")).toBe("poplu");
   });
-  it("sequences of 3+ cards, with and without jokers", () => {
-    expect(classifyMeld(["S-4-0", "S-5-0", "S-6-0", "S-7-0"], null)).toBe("pure");
-    expect(classifyMeld(["S-10-0", "S-11-0", "S-12-0", "S-13-0", "S-1-0"], null)).toBe("pure");
-    expect(classifyMeld(["S-4-0", "M-0-0", "S-6-0", "S-7-0"], "D-9-0")).toBe("dirty");
-    expect(classifyMeld(["S-4-0", "M-0-0", "M-0-1"], "D-9-0")).toBeNull();
-    expect(classifyMeld(["M-0-0", "M-0-1", "M-0-2"], null)).toBe("tunnela");
+  it("melds are exactly 3 cards", () => {
+    const four = ["H-1-0", "H-2-0", "H-3-0", "H-4-0", "S-9-0", "S-9-1"];
+    expect(partitionMelds(four, (1 << four.length) - 1, "C-13-0")).toBeNull();
+    const six = ["H-1-0", "H-2-0", "H-3-0", "H-4-0", "H-5-0", "H-6-0"];
+    expect(partitionMelds(six, (1 << six.length) - 1, "C-13-0")).toHaveLength(2);
   });
-  it("man cards never complete a dublee", () => {
-    expect(findDublees(["M-0-0", "M-0-1"], 1)).toBeNull();
+  it("wild cards cannot make a dublee", () => {
+    expect(findDublees(["D-3-0", "C-3-0"], 1)).toBeNull();
   });
-  it("partitions a finishing hand with a 4-card run", () => {
-    const cards = ["H-1-0", "H-2-0", "H-3-0", "H-4-0", "S-9-0", "S-9-1", "S-9-2", "C-5-0", "D-5-0", "M-0-0", "D-10-0", "D-11-0"];
-    // 4 + 3 + 3 (trial with man) + needs 2 more... add a joker-filled run
-    const all = [...cards, "D-12-0"];
-    expect(partitionMelds(all, (1 << all.length) - 1, "C-13-0")).not.toBeNull();
-  });
-  it("scores tunnelas by type and alter/man cards", () => {
-    const m = countMaal(["D-4-0", "D-4-1", "D-4-2", "H-3-0", "M-0-0"], "D-3-0", DEFAULT_SCORING, [
-      { kind: "tunnela", cards: ["D-4-0", "D-4-1", "D-4-2"] },
-    ]);
-    expect(m.points).toBe(20 + 5 + 5); // poplu tunnela + alter + man
-    const n = countMaal(["S-8-0", "S-8-1", "S-8-2"], "D-3-0", DEFAULT_SCORING, [{ kind: "tunnela", cards: ["S-8-0", "S-8-1", "S-8-2"] }]);
+  it("only tunnelas exposed at the start score, and only for seen players", () => {
+    const sc = DEFAULT_SCORING;
+    const n = countMaal(["S-8-0", "S-8-1", "S-8-2"], "D-3-0", sc, [{ kind: "tunnela", cards: ["S-8-0", "S-8-1", "S-8-2"], exposed: true }]);
     expect(n.tunnelaPoints).toBe(5);
+    const j = countMaal(["S-3-0", "S-3-1", "S-3-2"], "D-3-0", sc, [{ kind: "tunnela", cards: ["S-3-0", "S-3-1", "S-3-2"], exposed: true }]);
+    expect(j.tunnelaPoints).toBe(10);
+    const out = settle(
+      [
+        { playerId: "a", seen: "sequences", rawMaal: 0, tunnelaPoints: 0 },
+        { playerId: "b", seen: null, rawMaal: 0, tunnelaPoints: 5 },
+      ],
+      "a",
+      "standard",
+      sc,
+      false,
+    );
+    expect(out[1].delta).toBe(-10);
   });
-  it("the Tiplu is never a man card", () => {
+  it("two tiplus score 7", () => {
+    expect(countMaal(["D-3-0", "D-3-1"], "D-3-2", DEFAULT_SCORING).points).toBe(7);
+  });
+  it("exposing a dealt tunnela is recorded for everyone", () => {
     let s = twoPlayerRoom();
-    const g = s.game!;
-    g.turn = 0;
-    g.players[0].seen = "sequences";
-    g.phase = "pickTiplu";
-    g.stock.unshift("M-0-9");
-    s = applyAction(s, "a", { type: "pickTiplu", index: 0 }, ctx);
-    expect(s.game!.tiplu!.startsWith("M")).toBe(false);
+    s.game!.players[0].hand.splice(0, 3, "S-8-0", "S-8-1", "S-8-2");
+    s = applyAction(s, "a", { type: "expose" }, ctx);
+    expect(s.game!.players[0].shown[0]).toMatchObject({ kind: "tunnela", exposed: true });
+    expect(s.moves?.at(-1)).toMatchObject({ type: "exposed", count: 1 });
   });
 });
 

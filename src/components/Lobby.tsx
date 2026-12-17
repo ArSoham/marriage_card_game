@@ -14,9 +14,8 @@ import { FullscreenButton } from "./Overlays";
 type Room = ReturnType<typeof useRoom>;
 
 const MODES: { id: GameMode; name: string; desc: string }[] = [
-  { id: "standard", name: "Standard", desc: "Sabai ko maal count hunchha" },
-  { id: "murder", name: "Murder", desc: "Unseen player ko maal count hudaina" },
-  { id: "kidnap", name: "Kidnap", desc: "Jitne le unseen ko maal lagchha" },
+  { id: "standard", name: "Standard", desc: "Seen players ko maal matra count hunchha" },
+  { id: "kidnap", name: "Kidnap", desc: "Jitne le unseen ko maal pani lagchha" },
 ];
 
 export function Lobby({ room, view }: { room: Room; view: RoomView }) {
@@ -65,7 +64,7 @@ export function Lobby({ room, view }: { room: Room; view: RoomView }) {
             {copied ? "Copied!" : "Copy invite link"}
           </button>
           <button onClick={() => setShowSettings((v) => !v)} className="flex items-center gap-2 rounded-xl bg-cream/10 px-4 py-3 font-bold">
-            <Settings2 className="h-5 w-5" /> Rules: <span className="capitalize text-marigold">{view.settings.mode}</span>
+            <Settings2 className="h-5 w-5" /> Rules: <span className="text-marigold">{view.settings.mode === "kidnap" ? "Kidnap" : "Standard"}</span>
           </button>
           <button onClick={leave} className="ml-auto flex items-center gap-2 rounded-xl bg-sindoor/80 px-4 py-3 font-bold">
             <LogOut className="h-5 w-5" /> Leave
@@ -150,20 +149,13 @@ const SCORE_FIELDS: { label: string; path: Path }[] = [
   { label: "1 Poplu / Jhiplu", path: ["popluJhiplu", 0] },
   { label: "2 same Poplu/Jhiplu", path: ["popluJhiplu", 1] },
   { label: "3 same Poplu/Jhiplu", path: ["popluJhiplu", 2] },
-  { label: "1 Alter", path: ["alter", 0] },
-  { label: "2 Alters", path: ["alter", 1] },
-  { label: "3 Alters", path: ["alter", 2] },
-  { label: "1 Man card", path: ["man", 0] },
-  { label: "2 Man cards", path: ["man", 1] },
-  { label: "3 Man cards", path: ["man", 2] },
   { label: "Marriage", path: ["marriage", 0] },
   { label: "2 Marriages", path: ["marriage", 1] },
   { label: "Normal Tunnela", path: ["tunnela", "normal"] },
   { label: "Joker Tunnela", path: ["tunnela", "joker"] },
+  { label: "Tiplu Tunnela", path: ["tunnela", "tiplu"] },
   { label: "Poplu Tunnela", path: ["tunnela", "poplu"] },
   { label: "Jhiplu Tunnela", path: ["tunnela", "jhiplu"] },
-  { label: "Alter Tunnela", path: ["tunnela", "alter"] },
-  { label: "Man card Tunnela", path: ["tunnela", "man"] },
   { label: "Winner: per seen player", path: ["outSeen"] },
   { label: "Winner: per unseen player", path: ["outUnseen"] },
   { label: "8 Dublee bonus (each)", path: ["dubleeBonus"] },
@@ -184,31 +176,19 @@ function SettingsPanel({ view, room, editable }: { view: RoomView; room: Room; e
   return (
     <motion.section initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
       <div className="space-y-4 rounded-2xl bg-felt-900/80 p-4">
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-2">
           {MODES.map((m) => (
             <button
               key={m.id}
               disabled={!editable}
               onClick={() => setDraft((d) => ({ ...d, mode: m.id }))}
-              className={`rounded-xl border-2 p-3 text-left ${draft.mode === m.id ? "border-marigold bg-marigold/15" : "border-cream/10"}`}
+              className={`rounded-xl border-2 p-3 text-left ${(draft.mode === "murder" ? "standard" : draft.mode) === m.id ? "border-marigold bg-marigold/15" : "border-cream/10"}`}
             >
               <div className="font-display text-lg font-bold">{m.name}</div>
               <div className="text-sm text-cream/70">{m.desc}</div>
             </button>
           ))}
         </div>
-        <label className="flex items-center gap-3 rounded-xl bg-cream/5 px-3 py-2">
-          <input
-            type="checkbox"
-            disabled={!editable}
-            checked={draft.manCards}
-            onChange={(e) => setDraft((d) => ({ ...d, manCards: e.target.checked }))}
-            className="h-5 w-5 accent-marigold"
-          />
-          <span className="text-sm">
-            <b>Man cards</b>: play with the 3 printed jokers (159 cards)
-          </span>
-        </label>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {SCORE_FIELDS.map((f) => (
             <label key={f.label} className="flex items-center justify-between gap-2 rounded-lg bg-cream/5 px-3 py-2 text-sm">

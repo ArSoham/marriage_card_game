@@ -1,7 +1,9 @@
 import { CardId, maalRole } from "./cards";
 import type { Meld } from "./melds";
 import { countMaal } from "./scoring";
-import type { ChatMessage, GameEvent, Phase, RoomState, RoundResult, RoundSummary, SeenBy, Settings } from "./types";
+import { exposedTunnelas } from "./engine";
+import { withDefaults } from "./types";
+import type { ChatMessage, GameEvent, Move, Phase, RoomState, RoundResult, RoundSummary, SeenBy, Settings } from "./types";
 
 export interface SeatView {
   playerId: string;
@@ -22,7 +24,7 @@ export interface MeView {
   seen: SeenBy;
   canExpose: boolean;
   pickedFromDiscard: CardId | null;
-  maal: { points: number; lines: string[] } | null;
+  maal: { points: number; tunnelaPoints: number; lines: string[] } | null;
 }
 
 export interface GameView {
@@ -51,6 +53,7 @@ export interface RoomView {
   log: string[];
   history: RoundSummary[];
   chat: ChatMessage[];
+  moves: Move[];
 }
 
 // Builds what one player is allowed to see: never other hands, never an unseen Tiplu.
@@ -65,7 +68,7 @@ export function viewFor(state: RoomState, version: number, playerId: string, onl
     status: state.status,
     hostId: state.hostId,
     round: state.round,
-    settings: state.settings,
+    settings: withDefaults(state.settings),
     seats: state.seats.map((s, i) => {
       const pg = g?.players[i];
       return {
@@ -95,8 +98,8 @@ export function viewFor(state: RoomState, version: number, playerId: string, onl
                 ? countMaal(
                     [...mine.hand, ...mine.shown.flatMap((m) => m.cards)],
                     g!.tiplu,
-                    state.settings.scoring,
-                    mine.shown.filter((m) => m.kind === "tunnela"),
+                    withDefaults(state.settings).scoring,
+                    exposedTunnelas(mine),
                   )
                 : null,
           },
@@ -117,6 +120,7 @@ export function viewFor(state: RoomState, version: number, playerId: string, onl
     log: state.log.slice(-60),
     history: state.history ?? [],
     chat: state.chat ?? [],
+    moves: state.moves ?? [],
   };
 }
 

@@ -1,41 +1,23 @@
 "use client";
 
 import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
-import {
-  ArrowDownAZ,
-  ArrowLeft,
-  Eye,
-  Group,
-  Hand as HandIcon,
-  Layers,
-  MessageCircle,
-  Share2,
-  Smile,
-  Sparkles,
-  Trophy,
-  Undo2,
-  Volume2,
-  VolumeX,
-  Wand2,
-  Wifi,
-  WifiOff,
-} from "lucide-react";
+import { ArrowLeft, Copy, Eye, Layers, Rows3, Share2, Smile, Trophy, Wand2, Wifi, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CardId, cardLabel } from "@/lib/game/cards";
-import { autoArrange, maalCounts } from "@/lib/game/groups";
+import type { CardId } from "@/lib/game/cards";
+import { arrangeDublees, arrangeHand, arrangeRuns, maalCounts } from "@/lib/game/groups";
 import { cardsToWin } from "@/lib/game/hint";
 import { findTriples, openingKind } from "@/lib/game/melds";
 import type { RoomView, SeatView } from "@/lib/game/view";
 import type { useRoom } from "@/lib/client/useRoom";
-import { play, setSound, useSoundOn } from "@/lib/client/sound";
+import { play } from "@/lib/client/sound";
 import { throwableOf } from "@/lib/stickers";
 import { Avatar } from "./Avatar";
-import { groupBySuit, Hand, overElement, sortCards, useHandGroups } from "./Hand";
-import { FullscreenButton, ReactionBubble, ResultModal, RotateOverlay, StickerPanel, TipluPicker, TipluReveal, usePortrait } from "./Overlays";
+import { Hand, overElement, useHandGroups } from "./Hand";
+import { FullscreenButton, ReactionBubble, ResultModal, RotateOverlay, TipluPicker, TipluReveal, usePortrait } from "./Overlays";
 import { CardBack, MeldChip, PlayingCard } from "./PlayingCard";
 import { FlyingThrow, type Pos, TableSheet, ThrowMenu } from "./TableExtras";
-import { ChatPanel, MaalStrip, type Toast, Toasts, useChatFeed, useSeatToasts } from "./TableHud";
+import { FunPanel, MaalSection, MoveHistory, type Toast, Toasts, TunnelaBadge, tunnelaBonus, useChatFeed, useSeatToasts } from "./TableHud";
 
 type Room = ReturnType<typeof useRoom>;
 
@@ -51,8 +33,6 @@ const ME_FACE: Pos = { x: 6, y: 88 };
 const STOCK_POS: Pos = { x: 44, y: 54 };
 const DISCARD_POS: Pos = { x: 56, y: 54 };
 
-const TURN_LINES = ["Timro palo!", "Chal chal!", "Aba timi!", "Khel ta!"];
-
 export function GameTable({ room, view }: { room: Room; view: RoomView }) {
   const me = view.me!;
   const g = view.game;
@@ -61,20 +41,19 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
   const isHost = view.hostId === mySeat.playerId;
   const myTurn = !!g && view.status === "playing" && g.turn === me.seat;
   const tiplu = g?.tiplu ?? null;
-  const [selected, setSelected] = useState<CardId[]>([]);
-  const { groups, setGroups, undo, canUndo } = useHandGroups(`vandol.groups.${view.code}.${view.round}`, me.hand, tiplu);
-  const [stickers, setStickers] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
-  const [sheet, setSheet] = useState<null | "points" | "maal">(null);
+  const sc = view.settings.scoring;
+  const { groups, setGroups } = useHandGroups(`vandol.groups.${view.code}.${view.round}`, me.hand, tiplu);
+  const [funOpen, setFunOpen] = useState(false);
+  const [sheet, setSheet] = useState(false);
   const [rotateDismissed, setRotateDismissed] = useState(false);
   const [reveal, setReveal] = useState<CardId | null>(null);
   const [aimAt, setAimAt] = useState<number | null>(null);
   const [overDiscard, setOverDiscard] = useState(false);
   const [overHand, setOverHand] = useState(false);
+  const [pulling, setPulling] = useState<"drawStock" | "drawDiscard" | null>(null);
   const [pending, setPending] = useState<CardId | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const handShake = useAnimationControls();
-  const soundOn = useSoundOn();
   const portrait = usePortrait();
 
   const pushToast = useCallback((t: Omit<Toast, "id">) => {
@@ -83,7 +62,7 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
     setTimeout(() => setToasts((cur) => cur.filter((x) => x.id !== id)), 3200);
   }, []);
   useSeatToasts(view, pushToast);
-  const chat = useChatFeed(view, chatOpen);
+  const chat = useChatFeed(view, funOpen);
 
   const others = useMemo(() => {
     const layout = LAYOUTS[n - 1] ?? [];
@@ -99,7 +78,6 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
     return o ? { x: o.pos.x < 20 ? 6 : o.pos.x > 80 ? 94 : o.pos.x - 4, y: o.pos.y + 9 } : STOCK_POS;
   };
 
-  useEffect(() => setSelected((sel) => sel.filter((c) => me.hand.includes(c))), [me.hand]);
   useEffect(() => setPending((p) => (p && me.hand.includes(p) ? p : null)), [me.hand]);
 
   // Show the Maal once, the moment this player first sees the Tiplu.
@@ -178,24 +156,9 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
   };
   const throws = room.reactions.filter((r) => throwableOf(r.kind) && r.target && Date.now() - r.at < 3000);
 
-  const toggle = (c: CardId) => setSelected((sel) => (sel.includes(c) ? sel.filter((x) => x !== c) : [...sel, c]));
-  const run = async (a: Parameters<Room["act"]>[0]) => {
-    const ok = await room.act(a);
-    if (ok) setSelected([]);
-    return ok;
-  };
   const discard = async (c: CardId) => {
     setPending(c);
-    if (!(await run({ type: "discard", card: c }))) setPending(null);
-  };
-  const groupSelected = () => {
-    const firstGroup = groups.findIndex((gr) => gr.some((c) => selected.includes(c)));
-    const rest = groups.map((gr) => gr.filter((c) => !selected.includes(c)));
-    const picked = groups.flat().filter((c) => selected.includes(c));
-    rest.splice(Math.max(0, firstGroup), 0, picked);
-    setGroups(rest);
-    setSelected([]);
-    play("group");
+    if (!(await room.act({ type: "discard", card: c }))) setPending(null);
   };
   const share = async () => {
     const link = `${location.origin}/room/${view.code}`;
@@ -207,6 +170,10 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
       }
     } catch {}
   };
+  const arrange = (next: CardId[][]) => {
+    setGroups(next);
+    play("group");
+  };
 
   const hasTunnela = useMemo(() => !!findTriples(me.hand, 1, (t) => (openingKind(t) === "tunnela" ? "tunnela" : null)), [me.hand]);
   const toWin = useMemo(
@@ -214,23 +181,41 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
     [me.hand, me.seen, tiplu, g?.phase, myTurn],
   );
   const turnSeat = g ? view.seats[g.turn] : null;
-  const discardOrigin = g && g.event.type !== "drawDiscard" && g.event.seat !== me.seat ? posOf(g.event.seat) : ME_POS;
+  const discardOrigin = g && g.event.type !== "drawDiscard" && g.event.seat !== me.seat ? posOf(g.event.seat) : DISCARD_POS;
   const canDraw = myTurn && g?.phase === "draw" && !room.busy;
   const canDiscard = myTurn && g?.phase === "discard" && !room.busy;
-  const turnLine = TURN_LINES[(g?.event.seq ?? 0) % TURN_LINES.length];
+  const myTunnela = tunnelaBonus(mySeat.shown, tiplu, sc);
 
-  // Dragging a pile card down into the hand draws it.
+  // Drawing: drag the deck or the discard card down into your hand.
   const pileDrag = (type: "drawStock" | "drawDiscard") => ({
     drag: canDraw,
     dragSnapToOrigin: true,
-    dragElastic: 0.2,
-    whileDrag: { scale: 1.15, rotate: 6, zIndex: 60 },
+    dragElastic: 0.15,
+    whileDrag: { scale: 1.12, rotate: 5, zIndex: 60 },
+    style: { opacity: pulling === type ? 0 : 1, touchAction: "none" as const },
     onDrag: (_: unknown, info: { point: { x: number; y: number } }) => setOverHand(overElement("hand-zone", info.point, 0)),
-    onDragEnd: (_: unknown, info: { point: { x: number; y: number } }) => {
+    onDragEnd: async (_: unknown, info: { point: { x: number; y: number } }) => {
       setOverHand(false);
-      if (overElement("hand-zone", info.point, 0)) run({ type });
+      if (!overElement("hand-zone", info.point, 0)) return;
+      setPulling(type);
+      await room.act({ type });
+      setPulling(null);
     },
   });
+
+  const hint = !g
+    ? ""
+    : view.status === "roundEnd"
+      ? "Round over"
+      : myTurn
+        ? g.phase === "draw"
+          ? "Your turn: drag a card into your hand"
+          : g.phase === "discard"
+            ? toWin === 0
+              ? "Drop your last card on the pile to finish!"
+              : "Drag one card onto the pile"
+            : "Pick the Tiplu"
+        : `${turnSeat?.nickname}'s turn`;
 
   const iconBtn = "grid h-9 w-9 shrink-0 place-items-center rounded-full border border-amber-200/30 bg-black/40 text-amber-50 hover:bg-black/60";
 
@@ -243,31 +228,29 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
         </Link>
         <button onClick={share} className="flex shrink-0 items-center gap-1.5 rounded-full border border-amber-300/60 bg-black/50 px-2.5 py-1 text-sm" title="Copy invite link">
           <span className="font-display font-extrabold tracking-widest text-amber-300">{view.code}</span>
-          <span className="font-bold text-white/70">R{view.round}</span>
           {room.live ? <Wifi className="h-3.5 w-3.5 text-emerald-300" /> : <WifiOff className="h-3.5 w-3.5 text-white/50" />}
           <Share2 className="h-3.5 w-3.5 text-white/70" />
         </button>
         <div className="flex min-w-0 flex-1 justify-center">
-          <MaalStrip view={view} onOpen={() => setSheet("maal")} />
+          <MaalSection view={view} toWin={toWin} />
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <button onClick={() => setSheet("points")} className="flex h-9 items-center gap-1 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 px-2.5 text-sm font-extrabold text-ink shadow" aria-label="Points table">
+          <MoveHistory view={view} />
+          <button onClick={() => setSheet(true)} className="flex h-9 items-center gap-1 rounded-full bg-gradient-to-b from-amber-300 to-amber-500 px-2.5 text-sm font-extrabold text-ink shadow" aria-label="Points and rules">
             <Trophy className="h-4 w-4" />
             <span>{mySeat.score > 0 ? `+${mySeat.score}` : mySeat.score}</span>
           </button>
-          <button onClick={() => setChatOpen((v) => !v)} className={`${iconBtn} relative`} aria-label="Chat">
-            <MessageCircle className="h-5 w-5" />
-            {chat.unread > 0 && <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-bold">{chat.unread}</span>}
-          </button>
-          <button onClick={() => setStickers((v) => !v)} className={iconBtn} aria-label="Stickers">
+          <motion.button
+            onClick={() => setFunOpen((v) => !v)}
+            whileTap={{ scale: 0.85, rotate: -15 }}
+            className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-fuchsia-500 to-amber-400 text-white shadow"
+            aria-label="Slang, emoji and chat"
+          >
             <Smile className="h-5 w-5" />
-          </button>
-          <button onClick={() => setSound(!soundOn)} className={iconBtn} aria-label={soundOn ? "Mute sounds" : "Turn sounds on"}>
-            {soundOn ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
-          </button>
+            {chat.unread > 0 && <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-bold">{chat.unread}</span>}
+          </motion.button>
           <FullscreenButton />
         </div>
-        <AnimatePresence>{stickers && <StickerPanel onSend={(k) => room.react(k)} onClose={() => setStickers(false)} />}</AnimatePresence>
       </header>
 
       {/* Table */}
@@ -277,9 +260,6 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
         </div>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <div className="felt-mark -mt-[16%] font-display text-[min(7vw,52px)] font-extrabold uppercase leading-none tracking-[0.35em]">Marriage</div>
-          <div className="felt-mark font-display text-[min(2.2vw,14px)] font-bold uppercase tracking-[0.5em]">
-            {view.settings.mode} · round {view.round}
-          </div>
         </div>
 
         {others.map(({ seat, s, pos }) => (
@@ -289,6 +269,7 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
             pos={pos}
             active={g?.turn === seat && view.status === "playing"}
             tiplu={tiplu}
+            tunnela={tunnelaBonus(s.shown, tiplu, sc)}
             reaction={latestReaction(s.playerId)}
             hit={throws.some((t) => t.target === s.playerId && Date.now() - t.at > 900)}
             onAim={() => setAimAt(seat)}
@@ -306,12 +287,12 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
           )}
         </AnimatePresence>
 
-        {/* Center piles */}
+        {/* Center piles: drag from them to draw, drag a card onto the discard pile to throw */}
         {g && (
           <div className="absolute left-1/2 top-[54%] z-30 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1">
             <div className="flex items-end gap-[3vw]">
               <div className="flex flex-col items-center gap-0.5">
-                <motion.button {...pileDrag("drawStock")} disabled={!canDraw} onClick={() => run({ type: "drawStock" })} className="relative touch-none" aria-label="Draw from stock">
+                <div className="relative">
                   {g.tipluChosen && (
                     <div className="absolute left-1/2 top-1/2 -translate-x-[85%] -translate-y-1/2 rotate-90">
                       {tiplu ? <PlayingCard id={tiplu} tiplu={tiplu} size="mini" /> : <CardBack size="mini" />}
@@ -320,65 +301,51 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
                   <div className="relative [--card-h:var(--mini-h)]">
                     <CardBack className="absolute left-[3px] top-[-3px]" />
                     <CardBack className="absolute left-[1.5px] top-[-1.5px]" />
-                    <motion.div animate={canDraw ? { y: [0, -5, 0] } : { y: 0 }} transition={{ repeat: canDraw ? Infinity : 0, duration: 1.1 }}>
+                    <motion.div {...pileDrag("drawStock")} className={`relative ${canDraw ? "cursor-grab" : ""}`} aria-label="Deck: drag into your hand">
                       <CardBack className={canDraw ? "ring-4 ring-amber-300" : ""} />
                     </motion.div>
                   </div>
-                </motion.button>
+                </div>
                 <span className="rounded-full bg-black/60 px-1.5 text-[9px] font-bold uppercase tracking-wider text-white/80">Deck {g.stockCount}</span>
               </div>
               <div className="flex flex-col items-center gap-0.5">
                 <div
                   id="discard-drop"
-                  className={`relative rounded-xl transition ${overDiscard ? "scale-110 ring-4 ring-amber-300" : canDiscard ? "outline-dashed outline-2 outline-offset-4 outline-amber-200/70" : ""}`}
+                  className={`relative rounded-lg transition ${overDiscard ? "scale-110 ring-4 ring-amber-300" : canDiscard ? "outline-dashed outline-2 outline-offset-4 outline-amber-200/70" : ""}`}
                 >
-                  <motion.button
-                    {...pileDrag("drawDiscard")}
-                    disabled={!canDraw || !g.discardTop}
-                    onClick={() => run({ type: "drawDiscard" })}
-                    className="relative touch-none [--card-h:var(--mini-h)]"
-                    aria-label="Pick from discard pile"
-                  >
-                    {g.discardTop ? (
+                  {g.discardTop ? (
+                    <motion.div {...pileDrag("drawDiscard")} className={`relative [--card-h:var(--mini-h)] ${canDraw ? "cursor-grab" : ""}`} aria-label="Discard pile: drag into your hand">
                       <AnimatePresence mode="popLayout">
                         <motion.div
                           key={g.discardTop + g.discardCount}
-                          initial={{ x: `${(discardOrigin.x - DISCARD_POS.x) * 4}%`, y: `${(discardOrigin.y - DISCARD_POS.y) * 4}%`, rotate: -25, opacity: 0.4 }}
+                          initial={{ x: `${(discardOrigin.x - DISCARD_POS.x) * 4}%`, y: `${(discardOrigin.y - DISCARD_POS.y) * 4}%`, rotate: discardOrigin === DISCARD_POS ? 0 : -25, opacity: 0.4 }}
                           animate={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
-                          transition={{ type: "spring", stiffness: 260, damping: 20 }}
+                          transition={{ type: "spring", stiffness: 260, damping: 22 }}
                         >
                           <PlayingCard id={g.discardTop} tiplu={tiplu} size="mini" className={canDraw ? "ring-4 ring-amber-300" : ""} />
                         </motion.div>
                       </AnimatePresence>
-                    ) : (
-                      <div className="rounded-lg border-2 border-dashed border-white/40" style={{ height: "var(--mini-h)", width: "calc(var(--mini-h) * 0.7)" }} />
-                    )}
-                  </motion.button>
-                  {canDiscard && <div className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-extrabold text-amber-200">⬆ drop here</div>}
+                    </motion.div>
+                  ) : (
+                    <div className="rounded-lg border-2 border-dashed border-white/40" style={{ height: "var(--mini-h)", width: "calc(var(--mini-h) * 0.7)" }} />
+                  )}
+                  {canDiscard && <div className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-extrabold text-amber-200">⬇ drop here</div>}
                 </div>
                 <span className="rounded-full bg-black/60 px-1.5 text-[9px] font-bold uppercase tracking-wider text-white/80">Discard {g.discardCount}</span>
               </div>
             </div>
             <motion.div
-              key={`${g.turn}-${view.status}-${g.phase}`}
-              initial={{ scale: 0.6, opacity: 0, y: 6 }}
+              key={hint}
+              initial={{ scale: 0.7, opacity: 0, y: 6 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               className={`whitespace-nowrap rounded-full border px-3 py-0.5 text-center font-display text-xs font-extrabold shadow-lg sm:text-sm ${
                 myTurn ? "border-amber-200 bg-gradient-to-b from-amber-300 to-amber-500 text-ink" : "border-white/20 bg-black/60 text-white"
               }`}
             >
-              {view.status === "roundEnd"
-                ? "Round over"
-                : myTurn
-                  ? g.phase === "draw"
-                    ? `${turnLine} Draw a card`
-                    : g.phase === "discard"
-                      ? "Discard one card"
-                      : "Pick the Tiplu"
-                  : `${turnSeat?.nickname}'s turn · ${g.phase === "draw" ? "drawing" : g.phase === "discard" ? "discarding" : "picking Tiplu"}`}
+              {hint}
             </motion.div>
             {!myTurn && view.status === "playing" && turnSeat && !turnSeat.online && (
-              <button onClick={() => run({ type: "autoPlay" })} disabled={room.busy} className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold">
+              <button onClick={() => room.act({ type: "autoPlay" })} disabled={room.busy} className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold">
                 {turnSeat.nickname} away: auto-play turn
               </button>
             )}
@@ -401,7 +368,7 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
           <FlyingThrow key={t.id} reaction={t} from={facePos(t.playerId)} to={facePos(t.target!)} />
         ))}
 
-        {/* Me: avatar, status and shown melds */}
+        {/* Me */}
         <div className="absolute bottom-1 left-2 z-20 flex items-end gap-2">
           <div className="relative">
             <ReactionBubble reaction={latestReaction(mySeat.playerId)} />
@@ -416,17 +383,7 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
             <span className={`text-[10px] font-bold uppercase ${me.seen ? "text-emerald-300" : "text-white/50"}`}>
               {me.seen ? (me.seen === "dublees" ? "Seen · Dublee" : "Seen") : "Unseen"}
             </span>
-            {toWin !== null && (
-              <motion.button
-                key={toWin}
-                initial={{ scale: 1.6 }}
-                animate={{ scale: 1 }}
-                onClick={() => setSheet("maal")}
-                className={`rounded-full px-2 py-0.5 font-display text-[11px] font-extrabold shadow ${toWin === 0 ? "wiggle bg-emerald-400 text-ink" : toWin <= 2 ? "bg-amber-400 text-ink" : "bg-white/90 text-ink"}`}
-              >
-                {toWin === 0 ? "Finish now!" : `${toWin} to win`}
-              </motion.button>
-            )}
+            <TunnelaBadge points={myTunnela} seen={!!me.seen} />
           </div>
         </div>
         {mySeat.shown.length > 0 && (
@@ -437,37 +394,18 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
           </div>
         )}
 
-        {/* Actions */}
+        {/* Show and expose */}
         {view.status === "playing" && g && (
           <div className="absolute bottom-1 right-2 z-20 flex flex-col items-end gap-1.5">
-            {selected.length >= 2 && (
-              <ActionButton onClick={groupSelected} tone="dark">
-                <Group className="h-4 w-4" /> Group ({selected.length})
-              </ActionButton>
-            )}
             {me.canExpose && hasTunnela && (
-              <ActionButton onClick={() => run({ type: "expose", cards: selected.length ? selected : undefined })} disabled={room.busy} tone="cream">
-                <Layers className="h-4 w-4" /> Expose Tunnela
+              <ActionButton onClick={() => room.act({ type: "expose" })} disabled={room.busy} tone="green">
+                <Layers className="h-4 w-4" /> Expose Tunnela +{sc.tunnela.normal}
               </ActionButton>
             )}
-            {myTurn && g.phase === "discard" && (
-              <>
-                {!me.seen && (
-                  <ActionButton onClick={() => run({ type: "show", cards: selected.length ? selected : undefined })} disabled={room.busy} tone="cream">
-                    <Eye className="h-4 w-4" /> Show{selected.length ? ` (${selected.length})` : ""}
-                  </ActionButton>
-                )}
-                {me.seen && (
-                  <ActionButton onClick={() => run({ type: "finish", discard: selected.length === 1 ? selected[0] : undefined })} disabled={room.busy} tone="green">
-                    <Sparkles className="h-4 w-4" /> Finish
-                  </ActionButton>
-                )}
-                {selected.length === 1 && (
-                  <ActionButton onClick={() => discard(selected[0])} disabled={room.busy} tone="gold">
-                    <HandIcon className="h-4 w-4" /> Discard {cardLabel(selected[0])}
-                  </ActionButton>
-                )}
-              </>
+            {myTurn && g.phase === "discard" && !me.seen && (
+              <ActionButton onClick={() => room.act({ type: "show" })} disabled={room.busy} tone="gold">
+                <Eye className="h-4 w-4" /> Show
+              </ActionButton>
             )}
           </div>
         )}
@@ -478,35 +416,24 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
         id="hand-zone"
         animate={handShake}
         className={`relative z-20 shrink-0 transition-colors ${overHand ? "bg-amber-300/20" : ""}`}
-        style={{ height: "calc(var(--card-h) + 30px)" }}
+        style={{ height: "calc(var(--card-h) + 18px)" }}
       >
-        <div className="absolute bottom-1 left-1 top-0 z-30 flex w-8 flex-col justify-between gap-0.5">
-          <ToolButton
-            label="Auto arrange"
-            onClick={() => {
-              setGroups(autoArrange(me.hand, tiplu));
-              play("group");
-            }}
-          >
-            <Wand2 className="h-3.5 w-3.5" />
+        <div className="absolute bottom-1 left-1 top-1 z-30 flex w-11 flex-col justify-center gap-1">
+          <ToolButton label="Run" title="Separate pure sequences and tunnelas" onClick={() => arrange(arrangeRuns(me.hand))}>
+            <Rows3 className="h-4 w-4" />
           </ToolButton>
-          <ToolButton label="Sort by suit" onClick={() => setGroups(groupBySuit(me.hand))}>
-            <span className="text-[10px] font-bold">♠♥</span>
+          <ToolButton label="Dub" title="Separate dublees (pairs)" onClick={() => arrange(arrangeDublees(me.hand))}>
+            <Copy className="h-4 w-4" />
           </ToolButton>
-          <ToolButton label="Sort by rank" onClick={() => setGroups([sortCards(me.hand, "rank")])}>
-            <ArrowDownAZ className="h-3.5 w-3.5" />
-          </ToolButton>
-          <ToolButton label="Undo arrangement" onClick={undo} disabled={!canUndo}>
-            <Undo2 className="h-3.5 w-3.5" />
+          <ToolButton label="Arrange" title={tiplu ? "Arrange into melds with jokers" : "Arrange by suit"} onClick={() => arrange(arrangeHand(me.hand, tiplu))}>
+            <Wand2 className="h-4 w-4" />
           </ToolButton>
         </div>
-        <div className="absolute inset-y-0 left-10 right-1">
+        <div className="absolute inset-y-0 left-12 right-1">
           <Hand
             key={view.round}
             groups={groups}
             setGroups={setGroups}
-            selected={selected}
-            toggle={toggle}
             tiplu={tiplu}
             locked={me.pickedFromDiscard}
             glow={myTurn}
@@ -532,34 +459,38 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
         )}
       </AnimatePresence>
       <Toasts toasts={toasts} />
-      <AnimatePresence>{chatOpen && <ChatPanel view={view} onSend={(text) => room.act({ type: "chat", text })} onClose={() => setChatOpen(false)} />}</AnimatePresence>
+      <AnimatePresence>
+        {funOpen && <FunPanel view={view} onReact={(k) => room.react(k)} onChat={(text) => room.act({ type: "chat", text })} onClose={() => setFunOpen(false)} />}
+      </AnimatePresence>
 
-      {myTurn && g?.phase === "pickTiplu" && <TipluPicker count={g.stockCount} busy={room.busy} onPick={(i) => run({ type: "pickTiplu", index: i })} />}
+      {myTurn && g?.phase === "pickTiplu" && <TipluPicker count={g.stockCount} busy={room.busy} onPick={(i) => room.act({ type: "pickTiplu", index: i })} />}
       <AnimatePresence>
         {reveal && view.status === "playing" && (
           <TipluReveal tiplu={reveal} counts={maalCounts([...me.hand, ...mySeat.shown.flatMap((m) => m.cards)], reveal)} onClose={() => setReveal(null)} />
         )}
       </AnimatePresence>
-      <AnimatePresence>{sheet && <TableSheet view={view} toWin={toWin} initial={sheet} onClose={() => setSheet(null)} />}</AnimatePresence>
+      <AnimatePresence>{sheet && <TableSheet view={view} onClose={() => setSheet(false)} />}</AnimatePresence>
       {view.status === "roundEnd" && view.result && (
-        <ResultModal view={view} isHost={isHost} busy={room.busy} onNext={() => run({ type: "nextRound" })} onLobby={() => run({ type: "toLobby" })} />
+        <ResultModal view={view} isHost={isHost} busy={room.busy} onNext={() => room.act({ type: "nextRound" })} onLobby={() => room.act({ type: "toLobby" })} />
       )}
       {portrait && !rotateDismissed && <RotateOverlay onDismiss={() => setRotateDismissed(true)} />}
     </div>
   );
 }
 
-function ToolButton({ children, onClick, label, disabled }: { children: React.ReactNode; onClick: () => void; label: string; disabled?: boolean }) {
+// Small arrange button: icon with its name underneath.
+function ToolButton({ children, onClick, label, title }: { children: React.ReactNode; onClick: () => void; label: string; title: string }) {
   return (
-    <button
+    <motion.button
+      whileTap={{ scale: 0.88 }}
       onClick={onClick}
-      disabled={disabled}
-      title={label}
-      aria-label={label}
-      className="grid min-h-6 flex-1 place-items-center rounded-md border border-amber-200/20 bg-black/50 text-amber-50 hover:bg-black/70 disabled:opacity-30"
+      title={title}
+      aria-label={title}
+      className="flex min-h-0 flex-1 flex-col items-center justify-center rounded-lg border border-amber-200/30 bg-black/55 py-0.5 text-amber-100 hover:bg-black/75"
     >
       {children}
-    </button>
+      <span className="text-[8px] font-extrabold uppercase leading-none tracking-wide">{label}</span>
+    </motion.button>
   );
 }
 
@@ -572,15 +503,11 @@ function HitMark({ on, children }: { on: boolean; children: React.ReactNode }) {
   );
 }
 
-function ActionButton({ children, onClick, disabled, tone }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; tone: "gold" | "cream" | "green" | "dark" }) {
+function ActionButton({ children, onClick, disabled, tone }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; tone: "gold" | "green" }) {
   const cls =
     tone === "gold"
       ? "bg-gradient-to-b from-amber-300 to-amber-500 text-ink shadow-[0_4px_0_#92400e]"
-      : tone === "green"
-        ? "bg-gradient-to-b from-emerald-400 to-emerald-600 text-ink shadow-[0_4px_0_#065f46]"
-        : tone === "dark"
-          ? "bg-black/70 text-amber-100 shadow-[0_4px_0_rgba(0,0,0,0.5)]"
-          : "bg-cream text-ink shadow-[0_4px_0_#a8a29e]";
+      : "bg-gradient-to-b from-emerald-400 to-emerald-600 text-ink shadow-[0_4px_0_#065f46]";
   return (
     <motion.button
       initial={{ scale: 0.7, opacity: 0 }}
@@ -600,6 +527,7 @@ function Opponent({
   pos,
   active,
   tiplu,
+  tunnela,
   reaction,
   hit,
   onAim,
@@ -608,6 +536,7 @@ function Opponent({
   pos: Pos;
   active: boolean;
   tiplu: CardId | null;
+  tunnela: number;
   reaction?: { id: number; kind: string };
   hit: boolean;
   onAim: () => void;
@@ -636,10 +565,10 @@ function Opponent({
         <div className={`max-w-full truncate rounded-md border px-1.5 text-xs font-extrabold ${active ? "border-amber-200 bg-amber-400 text-ink" : "border-amber-300/40 bg-black/60 text-amber-50"}`}>
           {s.nickname}
         </div>
-        <div className="flex items-center gap-1 text-[10px] font-bold uppercase">
+        <div className="flex flex-wrap items-center gap-1 text-[10px] font-bold uppercase">
           <span className={s.seen ? "text-emerald-300" : "text-white/50"}>{s.seen ? (s.seen === "dublees" ? "Seen · Dublee" : "Seen") : "Unseen"}</span>
           {!s.online && <span className="text-rose-300">· away</span>}
-          <span className="text-amber-200/80">· {s.score > 0 ? `+${s.score}` : s.score}</span>
+          <TunnelaBadge points={tunnela} seen={!!s.seen} />
         </div>
         {s.shown.length > 0 && (
           <div className={`flex max-w-full flex-wrap gap-0.5 [&>div]:text-[9px] ${top ? "justify-start" : "justify-center"}`}>

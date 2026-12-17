@@ -17,8 +17,8 @@ export const MELD_LABEL: Record<MeldKind, string> = {
   dublee: "Dublee",
 };
 
-// Longest single run we search for; longer runs can always be split into shorter ones.
-export const MAX_RUN = 5;
+// Every meld is exactly 3 cards (seven 3-card melds from 21 cards).
+export const MAX_RUN = 3;
 
 // Three identical cards; three Man cards also make a (Man card) tunnela.
 export function isTunnela(ids: CardId[]): boolean {

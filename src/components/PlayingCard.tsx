@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { CardId, isMan, maalRole, parseCard, RANK_LABEL, Suit } from "@/lib/game/cards";
 
 const RED = new Set(["H", "D"]);
@@ -8,7 +9,6 @@ export const ROLE_STYLE = {
   tiplu: { tag: "T", name: "Tiplu", color: "#f5b301", ring: "#f5b301" },
   poplu: { tag: "P", name: "Poplu", color: "#f97316", ring: "#f97316" },
   jhiplu: { tag: "J", name: "Jhiplu", color: "#0ea5e9", ring: "#0ea5e9" },
-  alter: { tag: "A", name: "Alter", color: "#a855f7", ring: "#a855f7" },
   joker: { tag: "★", name: "Joker", color: "#10b981", ring: "#10b981" },
   man: { tag: "M", name: "Man", color: "#e11d48", ring: "#e11d48" },
 } as const;
@@ -117,8 +117,8 @@ interface Props {
   className?: string;
 }
 
-// A realistic playing card drawn as one SVG; Maal and jokers get a small gold tag for seen players.
-export function PlayingCard({ id, tiplu, selected, dim, size = "hand", className = "" }: Props) {
+// A realistic playing card drawn as one SVG; Maal and jokers get a coloured tag for seen players.
+export const PlayingCard = memo(function PlayingCard({ id, tiplu, selected, dim, size = "hand", className = "" }: Props) {
   const h = size === "mini" ? "var(--mini-h)" : "var(--card-h)";
   const role = maalRole(id, tiplu ?? null);
   const man = isMan(id);
@@ -170,19 +170,11 @@ export function PlayingCard({ id, tiplu, selected, dim, size = "hand", className
           >
             {style.tag}
           </div>
-          {size !== "mini" && (
-            <div
-              className="absolute inset-x-[6%] bottom-[3%] rounded-sm text-center font-display font-extrabold uppercase leading-none text-white"
-              style={{ fontSize: `calc(${h} * 0.075)`, padding: `calc(${h} * 0.012) 0`, background: style.color }}
-            >
-              {style.name}
-            </div>
-          )}
         </>
       )}
     </div>
   );
-}
+});
 
 // Printed joker ("Man" card): an original jester design.
 function JokerFace() {

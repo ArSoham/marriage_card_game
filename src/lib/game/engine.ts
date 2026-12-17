@@ -14,11 +14,13 @@ import {
   Game,
   GameEvent,
   GameMode,
+  Move,
   PlayerGame,
   RoomState,
   Scoring,
   Seat,
   Settings,
+  withDefaults,
 } from "./types";
 
 export const MAX_PLAYERS = 5;
@@ -95,6 +97,14 @@ function pushLog(s: RoomState, line: string) {
   s.log = [...s.log, line].slice(-80);
 }
 
+function pushMove(s: RoomState, seat: number, type: Move["type"], card?: CardId, count?: number) {
+  const moves = s.moves ?? [];
+  const m: Move = { id: (moves[moves.length - 1]?.id ?? 0) + 1, playerId: s.seats[seat]?.playerId ?? "", type };
+  if (card) m.card = card;
+  if (count) m.count = count;
+  s.moves = [...moves, m].slice(-60);
+}
+
 const nameOf = (s: RoomState, i: number) => s.seats[i]?.nickname ?? "?";
 
 function setEvent(g: Game, seat: number, type: GameEvent["type"], card?: CardId) {
@@ -103,7 +113,7 @@ function setEvent(g: Game, seat: number, type: GameEvent["type"], card?: CardId)
 
 function deal(s: RoomState, rand?: () => number) {
   const n = s.seats.length;
-  const stock = shuffle(newShoe(3, s.settings.manCards !== false), rand);
+  const stock = shuffle(newShoe(3, false), rand);
   const players: PlayerGame[] = s.seats.map((seat) => ({
     playerId: seat.playerId,
     hand: stock.splice(stock.length - HAND_SIZE, HAND_SIZE),
@@ -127,6 +137,8 @@ function deal(s: RoomState, rand?: () => number) {
     event: { seq: (s.game?.event.seq ?? 0) + 1, seat: s.dealer, type: "deal" },
   };
   pushLog(s, `Round ${s.round} dealt by ${nameOf(s, s.dealer)}`);
+  s.moves = [];
+  pushMove(s, s.dealer, "deal");
 }
 
 function validSettings(input: Settings): Settings {
@@ -137,21 +149,20 @@ function validSettings(input: Settings): Settings {
     if (!Number.isFinite(x) || x < 0 || x > 1000) fail("Scoring values must be between 0 and 1000");
     return Math.round(x);
   };
-  const sc = { ...DEFAULT_SETTINGS.scoring, ...input.scoring };
-  const tn = { ...DEFAULT_SETTINGS.scoring.tunnela, ...sc.tunnela };
-  const three = (a: number[]) => [num(a[0]), num(a[1]), num(a[2])] as [number, number, number];
+  const d = DEFAULT_SETTINGS.scoring;
+  const sc = { ...d, ...input.scoring };
+  const tn = { ...d.tunnela, ...sc.tunnela };
   const scoring: Scoring = {
-    tiplu: [num(sc.tiplu[0]), num(sc.tiplu[1])],
-    popluJhiplu: three(sc.popluJhiplu),
-    alter: three(sc.alter),
-    man: three(sc.man),
-    marriage: [num(sc.marriage[0]), num(sc.marriage[1])],
-    tunnela: { normal: num(tn.normal), joker: num(tn.joker), poplu: num(tn.poplu), jhiplu: num(tn.jhiplu), alter: num(tn.alter), man: num(tn.man) },
+    tiplu: [num(sc.tiplu?.[0]), num(sc.tiplu?.[1])],
+    popluJhiplu: [num(sc.popluJhiplu?.[0]), num(sc.popluJhiplu?.[1]), num(sc.popluJhiplu?.[2])],
+    marriage: [num(sc.marriage?.[0]), num(sc.marriage?.[1])],
+    tunnela: { normal: num(tn.normal), joker: num(tn.joker), tiplu: num(tn.tiplu), poplu: num(tn.poplu), jhiplu: num(tn.jhiplu) },
     outSeen: num(sc.outSeen),
     outUnseen: num(sc.outUnseen),
     dubleeBonus: num(sc.dubleeBonus),
   };
-  return { mode: input.mode, manCards: input.manCards !== false, scoring };
+  // Unseen maal never counts under the rules, so Murder plays the same as Standard.
+  return { mode: input.mode === "kidnap" ? "kidnap" : "standard", manCards: false, scoring };
 }
 
 function removeCards(hand: CardId[], cards: CardId[]): CardId[] {
@@ -186,8 +197,7 @@ function endRound(s: RoomState, winnerIdx: number | null, byDublees: boolean, fi
   const sc = s.settings.scoring;
   const counted = g.players.map((p) => {
     const all = [...p.hand, ...p.shown.flatMap((m) => m.cards)];
-    const table = [...p.shown, ...(g.players[winnerIdx ?? -1] === p ? (finalMelds ?? []) : [])];
-    const maal = countMaal(all, g.tiplu, sc, table.filter((m) => m.kind === "tunnela"));
+    const maal = countMaal(all, g.tiplu, sc, exposedTunnelas(p));
     return { p, maal, tunnelaPoints: maal.tunnelaPoints };
   });
   const winnerId = winnerIdx === null ? null : g.players[winnerIdx].playerId;
@@ -243,6 +253,7 @@ function endRound(s: RoomState, winnerIdx: number | null, byDublees: boolean, fi
 
 export function applyAction(state: RoomState, playerId: string, action: Action, ctx: ActionContext): RoomState {
   const s = structuredClone(state);
+  s.settings = withDefaults(s.settings);
   const seatIdx = s.seats.findIndex((x) => x.playerId === playerId);
   if (seatIdx < 0) fail("You are not seated at this table");
   const me = s.seats[seatIdx];
@@ -346,6 +357,7 @@ export function applyAction(state: RoomState, playerId: string, action: Action, 
         p.shown.push({ ...m, exposed: true });
       }
       setEvent(g, seatIdx, "expose");
+      pushMove(s, seatIdx, "exposed", melds![0].cards[0], melds!.length);
       pushLog(s, `${me.nickname} exposed ${melds!.length} tunnela${melds!.length > 1 ? "s" : ""}`);
       return s;
     }
@@ -370,6 +382,7 @@ export function applyAction(state: RoomState, playerId: string, action: Action, 
       cur.hand = removeCards(cur.hand, [card]);
       g.discard.push(card);
       setEvent(g, g.turn, "auto", card);
+      pushMove(s, g.turn, "auto", card);
       pushLog(s, `${who} is away: auto-played ${cardLabel(card)}`);
       advance(g);
       return s;
@@ -392,6 +405,7 @@ export function applyAction(state: RoomState, playerId: string, action: Action, 
       p.pickedFromDiscard = null;
       g.phase = "discard";
       setEvent(g, seatIdx, "drawStock");
+      pushMove(s, seatIdx, "drew");
       pushLog(s, `${me.nickname} drew from the stock`);
       return s;
     }
@@ -409,16 +423,32 @@ export function applyAction(state: RoomState, playerId: string, action: Action, 
       p.pickedFromDiscard = top;
       g.phase = "discard";
       setEvent(g, seatIdx, "drawDiscard", top);
+      pushMove(s, seatIdx, "picked", top);
       pushLog(s, `${me.nickname} picked up ${cardLabel(top)}`);
       return s;
     }
     case "discard": {
       if (g.phase !== "discard") fail(g.phase === "draw" ? "Draw a card first" : "Pick the Tiplu first");
       if (action.card === p.pickedFromDiscard) fail("You cannot discard the card you just picked up");
-      p.hand = removeCards(p.hand, [action.card]);
+      const rest = removeCards(p.hand, [action.card]);
+      // Throwing the last card goes out when everything left forms melds.
+      const out = p.seen && g.tiplu ? goingOut(p.seen, rest, g.tiplu) : null;
+      p.hand = rest;
       g.discard.push(action.card);
       p.pickedFromDiscard = null;
+      if (out) {
+        if (p.seen === "dublees") {
+          p.hand = removeCards(p.hand, out[0].cards);
+          p.shown.push(out[0]);
+        }
+        setEvent(g, seatIdx, "finish", action.card);
+        pushMove(s, seatIdx, "won", action.card);
+        pushLog(s, `${me.nickname} went out!`);
+        endRound(s, seatIdx, p.seen === "dublees", p.seen === "sequences" ? out : undefined);
+        return s;
+      }
       setEvent(g, seatIdx, "discard", action.card);
+      pushMove(s, seatIdx, "threw", action.card);
       pushLog(s, `${me.nickname} discarded ${cardLabel(action.card)}`);
       advance(g);
       return s;
@@ -460,6 +490,7 @@ export function applyAction(state: RoomState, playerId: string, action: Action, 
       p.seen = by;
       if (p.pickedFromDiscard && !p.hand.includes(p.pickedFromDiscard)) p.pickedFromDiscard = null;
       setEvent(g, seatIdx, "show");
+      pushMove(s, seatIdx, "showed", undefined, by === "dublees" ? 7 : 3);
       pushLog(s, `${me.nickname} showed ${by === "dublees" ? "7 dublees" : "sequences"} and saw the Tiplu`);
       if (!g.tiplu) g.phase = "pickTiplu";
       return s;
@@ -471,6 +502,7 @@ export function applyAction(state: RoomState, playerId: string, action: Action, 
       g.tiplu = g.stock.splice(tipluIndex(g.stock, idx), 1)[0];
       g.phase = "discard";
       setEvent(g, seatIdx, "tiplu");
+      pushMove(s, seatIdx, "tiplu");
       pushLog(s, `${me.nickname} picked the Tiplu and slid it under the stock`);
       return s;
     }
@@ -502,6 +534,7 @@ export function applyAction(state: RoomState, playerId: string, action: Action, 
         }
         g.discard.push(d);
         setEvent(g, seatIdx, "finish", d);
+        pushMove(s, seatIdx, "won", d);
         pushLog(s, `${me.nickname} went out! 🎉`);
         endRound(s, seatIdx, p.seen === "dublees", p.seen === "sequences" ? melds : undefined);
         return s;
@@ -514,6 +547,19 @@ export function applyAction(state: RoomState, playerId: string, action: Action, 
     }
   }
   return fail("Unknown action");
+}
+
+// Tunnelas exposed at the start: the only ones that earn tunnela points.
+export const exposedTunnelas = (p: PlayerGame) => p.shown.filter((m) => m.exposed && m.kind === "tunnela");
+
+// Melds that use every card left in hand (sequence route) or an eighth dublee (dublee route).
+export function goingOut(seen: "sequences" | "dublees", rest: CardId[], tiplu: CardId): Meld[] | null {
+  if (seen === "dublees") {
+    const d = findDublees(rest, 1);
+    return d ? d.slice(0, 1) : null;
+  }
+  if (rest.length % 3 !== 0 || rest.length > 30) return null;
+  return partitionMelds(rest, (1 << rest.length) - 1, tiplu);
 }
 
 // The Tiplu is never a printed joker: move to the nearest ordinary card.
