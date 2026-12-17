@@ -6,7 +6,7 @@ import { use, useEffect, useRef, useState } from "react";
 import { Watermark } from "@/components/Avatar";
 import { GameTable } from "@/components/GameTable";
 import { Lobby } from "@/components/Lobby";
-import { ProfileForm, Title } from "@/components/ProfileForm";
+import { EntryPanel, Title } from "@/components/EntryPanel";
 import { clearSession, loadSession, type Session } from "@/lib/client/session";
 import { useRoom } from "@/lib/client/useRoom";
 
@@ -21,6 +21,11 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
     setSession(loadSession());
     setChecked(true);
   }, []);
+
+  // Remember the room so the home screen can offer "Continue last room".
+  useEffect(() => {
+    if (room.view?.me) localStorage.setItem("vandol.lastRoom", code);
+  }, [room.view?.me, code]);
 
   useEffect(() => {
     if (room.fatal?.status === 401) {
@@ -48,7 +53,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
         <p className="text-center font-bold text-cream/80">
           Room <span className="font-display tracking-widest text-marigold">{code}</span> ma bolayeko chha!
         </p>
-        <ProfileForm onDone={setSession} />
+        <EntryPanel mode="invite" onReady={setSession} />
       </Shell>
     );
 

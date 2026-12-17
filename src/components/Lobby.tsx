@@ -8,7 +8,7 @@ import type { RoomView } from "@/lib/game/view";
 import type { GameMode, Settings } from "@/lib/game/types";
 import type { useRoom } from "@/lib/client/useRoom";
 import { Avatar, Watermark } from "./Avatar";
-import { Title } from "./ProfileForm";
+import { Title } from "./EntryPanel";
 
 type Room = ReturnType<typeof useRoom>;
 
@@ -39,7 +39,10 @@ export function Lobby({ room, view }: { room: Room; view: RoomView }) {
   };
 
   const leave = async () => {
-    if (await room.act({ type: "leave" })) router.push("/");
+    if (await room.act({ type: "leave" })) {
+      localStorage.removeItem("vandol.lastRoom");
+      router.push("/");
+    }
   };
 
   return (
