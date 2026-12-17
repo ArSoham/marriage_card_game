@@ -2,8 +2,6 @@ node_modules
 .next
 next-env.d.ts
 *.tsbuildinfo
-.env
-.env.local
 .pgdata
 .vercel
 test-results
@@ -12,3 +10,5 @@ test-results
 # Design references (not ours to publish)
 *.jpeg
 reference.png
+.env*
+!.env.example
