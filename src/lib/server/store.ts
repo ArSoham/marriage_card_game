@@ -75,7 +75,8 @@ alter table vandol.reactions enable row level security;
 
 function pgStore(url: string): Store {
   const local = /localhost|127\.0\.0\.1/.test(url);
-  const sql = postgres(url, { prepare: false, max: 3, idle_timeout: 20, connect_timeout: 10, ssl: local ? false : "require" });
+  // Small, short-lived pool: the Supabase session pooler allows only 15 clients across all server instances.
+  const sql = postgres(url, { prepare: false, max: 2, idle_timeout: 2, max_lifetime: 60, connect_timeout: 10, ssl: local ? false : "require" });
   let ready: Promise<unknown> | null = null;
   // DDL locks whole tables, so only run it when the tables are missing (a lock-free check).
   const setup = async () => {
