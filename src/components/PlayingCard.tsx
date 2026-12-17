@@ -4,17 +4,10 @@ import { memo } from "react";
 import { CardId, isMan, maalRole, parseCard, RANK_LABEL, Suit } from "@/lib/game/cards";
 
 const RED = new Set(["H", "D"]);
-// Each special card gets its own colour so Maal is readable at a glance.
+// Every wild card gets the same gold star, so the table never names Tiplu/Poplu/Jhiplu.
 const WILD = { tag: "★", name: "Maal", color: "#f5b301", ring: "#f5b301" };
-
-export const ROLE_STYLE = {
-  tiplu: { tag: "T", name: "Tiplu", color: "#f5b301", ring: "#f5b301" },
-  poplu: { tag: "P", name: "Poplu", color: "#f97316", ring: "#f97316" },
-  jhiplu: { tag: "J", name: "Jhiplu", color: "#0ea5e9", ring: "#0ea5e9" },
-  joker: { tag: "★", name: "Joker", color: "#10b981", ring: "#10b981" },
-  man: { tag: "M", name: "Man", color: "#e11d48", ring: "#e11d48" },
-} as const;
 const INK = { red: "#c4161c", black: "#151515" };
+
 const SERIF = "Georgia, 'Times New Roman', serif";
 type PlainSuit = Exclude<Suit, "M">;
 

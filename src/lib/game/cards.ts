@@ -49,7 +49,6 @@ export function secureRandom(): number {
 
 export const RANK_LABEL = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 export const SUIT_SYMBOL: Record<Suit, string> = { S: "♠", H: "♥", D: "♦", C: "♣", M: "🃏" };
-export const isRed = (s: Suit) => s === "H" || s === "D";
 
 export function cardLabel(id: CardId): string {
   if (isMan(id)) return "Man 🃏";

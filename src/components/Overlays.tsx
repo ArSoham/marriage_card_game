@@ -12,7 +12,7 @@ import { CardBack, MeldChip, PlayingCard } from "./PlayingCard";
 import { StickerFace } from "./StickerFace";
 import { PointsTable } from "./TableExtras";
 
-export async function enterFullscreen() {
+async function enterFullscreen() {
   const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
   try {
     if (!document.fullscreenElement) await (el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen?.());
@@ -24,12 +24,12 @@ export async function enterFullscreen() {
   }
 }
 
-export async function toggleFullscreen() {
+async function toggleFullscreen() {
   if (document.fullscreenElement) await document.exitFullscreen?.().catch(() => {});
   else await enterFullscreen();
 }
 
-export const fullscreenSupported = () =>
+const fullscreenSupported = () =>
   typeof document !== "undefined" &&
   !!(document.documentElement.requestFullscreen || (document.documentElement as { webkitRequestFullscreen?: unknown }).webkitRequestFullscreen);
 

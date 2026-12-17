@@ -49,7 +49,7 @@ export function useHandGroups(key: string, hand: CardId[], tiplu: CardId | null)
 }
 
 // True when a dragged card is up on the table, above the hand: dropping it there throws it.
-export function onTable(point: { x: number; y: number }) {
+function onTable(point: { x: number; y: number }) {
   const r = document.getElementById("hand-zone")?.getBoundingClientRect();
   return !!r && point.y < r.top - 6;
 }

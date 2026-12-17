@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Marriage · Vandol Edition · Rulebook</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font: 10.5pt/1.5 "Helvetica Neue", Arial, sans-serif; color: #1d1d1b; margin: 0; }
+  h1 { font: 800 30pt/1 Georgia, serif; color: #0f5132; margin: 0; letter-spacing: 0.04em; }
+  .sub { font: italic 700 15pt Georgia, serif; color: #b7791f; margin: 4px 0 0; white-space: nowrap; }
+  h2 { font: 700 14pt Georgia, serif; color: #0f5132; border-bottom: 2px solid #e2b754; padding-bottom: 3px; margin: 14px 0 6px; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 10px 0 4px; color: #7c2d12; break-after: avoid; }
+  p { margin: 0 0 6px; }
+  ul, ol { margin: 0 0 6px; padding-left: 18px; }
+  li { margin-bottom: 3px; }
+  .hero { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 4px solid #0f5132; padding-bottom: 10px; }
+  .facts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 46%; }
+  .fact { background: #0f5132; color: #fde68a; border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 9pt; }
+  .goal { background: #fff8e6; border-left: 5px solid #e2b754; padding: 10px 14px; margin: 12px 0; font-size: 11.5pt; font-weight: 600; }
+  .cols { columns: 2; column-gap: 22px; }
+  .cols > * { break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 8px; font-size: 10pt; break-inside: avoid; }
+  th { background: #0f5132; color: #fff; text-align: left; padding: 5px 8px; }
+  td { border-bottom: 1px solid #e5dfd0; padding: 5px 8px; vertical-align: top; }
+  tr:nth-child(even) td { background: #faf7ef; }
+  .pts { font-weight: 800; color: #0f5132; white-space: nowrap; }
+  .card { display: inline-block; width: 20px; height: 28px; border: 1px solid #b9b2a2; border-radius: 3px; background: #fff; text-align: center; font: 700 8.5pt/1.05 Georgia, serif; padding-top: 2px; margin-right: 2px; vertical-align: middle; box-shadow: 0 1px 1px rgba(0,0,0,0.15); }
+  .r { color: #c4161c; }
+  .wild { border-color: #e2b754; box-shadow: 0 0 0 2px #f5b301; }
+  .step { display: flex; gap: 10px; margin: 8px 0; break-inside: avoid; }
+  .num { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #e2b754; color: #1d1d1b; font: 800 12pt/26px Georgia, serif; text-align: center; }
+  .note { background: #eef6f1; border: 1px solid #b7dcc6; border-radius: 6px; padding: 8px 12px; margin: 8px 0; break-inside: avoid; }
+  .warn { background: #fdecec; border-color: #f3b6b6; }
+  .foot { margin-top: 14px; text-align: center; color: #8a8270; font-size: 8.5pt; }
+  .page-break { break-before: page; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div>
+    <h1>MARRIAGE</h1>
+    <p class="sub">Vandol Edition · House Rulebook</p>
+  </div>
+  <div class="facts">
+    <span class="fact">2–5 players</span><span class="fact">3 decks · 156 cards</span><span class="fact">21 cards each</span><span class="fact">Murder mode</span>
+  </div>
+</div>
+
+<div class="goal">
+  Make melds of 3 cards. First lay down 3 clean ones to <u>see the Maal</u> (the secret wild card). Then finish your whole hand
+  before anyone else, while holding as much Maal as you can.
+</div>
+
+<h2>1. Words you need to know</h2>
+<table>
+  <tr><th style="width:22%">Word</th><th>What it means</th><th style="width:26%">Example</th></tr>
+  <tr><td><b>Pure sequence</b></td><td>3 cards in a row, same suit, no wild card. Ace can be low (A-2-3) or high (Q-K-A), never in the middle (K-A-2).</td>
+      <td><span class="card">5<br>♠</span><span class="card">6<br>♠</span><span class="card">7<br>♠</span></td></tr>
+  <tr><td><b>Tunnela</b></td><td>3 exactly identical cards (same rank, same suit).</td>
+      <td><span class="card">4<br>♣</span><span class="card">4<br>♣</span><span class="card">4<br>♣</span></td></tr>
+  <tr><td><b>Trial</b></td><td>3 cards of the same rank in 3 different suits.</td>
+      <td><span class="card r">9<br>♥</span><span class="card">9<br>♣</span><span class="card r">9<br>♦</span></td></tr>
+  <tr><td><b>Dublee</b></td><td>A pair of identical cards. Another way to play: collect dublees instead of sequences.</td>
+      <td><span class="card r">K<br>♥</span><span class="card r">K<br>♥</span></td></tr>
+  <tr><td><b>Tiplu</b></td><td>The secret card picked during the game. It decides which cards are wild (the Maal).</td>
+      <td><span class="card wild">7<br>♣</span></td></tr>
+  <tr><td><b>Poplu / Jhiplu</b></td><td>The card just above / just below the Tiplu, same suit. (Ace sits above King, 2 above Ace.)</td>
+      <td><span class="card wild">8<br>♣</span><span class="card wild">6<br>♣</span></td></tr>
+  <tr><td><b>Joker</b></td><td>The Tiplu's rank in the other 3 suits. Wild, but worth no points.</td>
+      <td><span class="card wild r">7<br>♥</span><span class="card wild">7<br>♠</span></td></tr>
+  <tr><td><b>Maal</b></td><td>Tiplu, Poplu and Jhiplu: wild cards that also score points.</td><td>—</td></tr>
+  <tr><td><b>Marriage</b></td><td>Jhiplu + Tiplu + Poplu of one suit together. The best combo in the game.</td>
+      <td><span class="card wild">6<br>♣</span><span class="card wild">7<br>♣</span><span class="card wild">8<br>♣</span></td></tr>
+  <tr><td><b>Seen / Unseen</b></td><td>Seen = you have shown your 3 melds and looked at the Tiplu. Unseen = not yet.</td><td>—</td></tr>
+</table>
+
+<h2>2. Setup</h2>
+<ol>
+  <li>Shuffle 3 decks together (156 cards, no printed jokers).</li>
+  <li>Deal 21 cards to every player. Turn one card face up to start the discard pile. The rest is the deck.</li>
+  <li><b>Got a tunnela in your first 21 cards?</b> Expose it now, before your first draw, to earn tunnela points.
+      A tunnela you keep hidden earns nothing.</li>
+</ol>
+
+<h2>3. Your turn</h2>
+<div class="step"><div class="num">1</div><div><b>Draw one card</b>: the top of the deck, or the top card of the discard pile.</div></div>
+<div class="step"><div class="num">2</div><div><b>Throw one card</b> onto the discard pile. You can't throw back the card you just picked up from the pile.</div></div>
+<p>That's it. Play goes around the table. If the deck runs out, the discard pile (except its top card) is shuffled into a new deck.</p>
+
+<h2>4. Step one: see the Maal</h2>
+<ul>
+  <li>When you hold <b>3 pure sequences or tunnelas</b> (any mix), press <b>Show</b> and lay them down. Or show <b>7 dublees</b>.</li>
+  <li>The <b>first</b> player to show picks the <b>Tiplu</b> at random from the deck. It is hidden at the bottom of the deck.</li>
+  <li>Everyone who shows after that also gets to look at the Tiplu. Now you are <b>seen</b>.</li>
+  <li>Exposed tunnelas from the start count toward your 3.</li>
+</ul>
+<div class="note"><b>Why hurry?</b> Until you are seen, you don't know which cards are wild, your Maal is worth nothing, and you pay
+  10 points (instead of 3) when someone wins.</div>
+
+<h2>5. Step two: finish the round</h2>
+<ul>
+  <li>After seeing, wild cards (Maal and jokers) can stand in for any missing card in a <b>sequence</b> or <b>trial</b>.</li>
+  <li>Make <b>4 more melds</b> of 3 cards with the rest of your hand, then throw your last card. You win the round.</li>
+  <li>Dublee players win by completing an <b>8th dublee</b>.</li>
+  <li>You can see and finish in the same turn.</li>
+</ul>
+<div class="note warn">
+  <b>Wild card limits:</b> a wild card can never complete a tunnela or a dublee. Once you are seen, you can't pick a wild card
+  from the discard pile (dublee players may, only to complete their 8th dublee).
+</div>
+
+<h2>6. Points</h2>
+<p>Only <b>seen</b> players score. This is <b>Murder mode</b>: if you never saw the Maal, your Maal counts for nothing.</p>
+
+<h3>Maal in your hand and on the table</h3>
+<table>
+  <tr><th>What you hold</th><th>Points</th></tr>
+  <tr><td>Poplu or Jhiplu: one / two of the same / three of the same</td><td class="pts">2 / 5 / 10</td></tr>
+  <tr><td>Tiplu: one / two</td><td class="pts">3 / 7</td></tr>
+  <tr><td>Marriage (replaces the points of its 3 cards) / two marriages</td><td class="pts">10 / 30</td></tr>
+  <tr><td>Jokers</td><td class="pts">0</td></tr>
+</table>
+
+<h3>Tunnelas exposed at the start (paid only once you are seen)</h3>
+<table>
+  <tr><th>Tunnela of…</th><th>Points</th></tr>
+  <tr><td>Any normal card</td><td class="pts">5</td></tr>
+  <tr><td>A joker card</td><td class="pts">10</td></tr>
+  <tr><td>Poplu or Jhiplu</td><td class="pts">20</td></tr>
+  <tr><td>Tiplu</td><td class="pts">25</td></tr>
+</table>
+
+<h3>When the round ends</h3>
+<ol>
+  <li><b>Winner bonus:</b> the winner gets <b>3</b> from every seen player and <b>10</b> from every unseen player
+      (plus <b>5</b> extra from each player when winning with 8 dublees).</li>
+  <li><b>Maal settle-up:</b> every pair of players compares Maal points. The one with less pays the difference to the one with more.</li>
+</ol>
+
+<h3>Example</h3>
+<table>
+  <tr><th>Player</th><th>Status</th><th>Maal</th><th>Settle-up</th><th>Winner bonus</th><th>Total</th></tr>
+  <tr><td>Asha (winner)</td><td>Seen</td><td>5</td><td>+3 from Bikash, +5 from Chiran = +8</td><td>+3 +10 = +13</td><td class="pts">+21</td></tr>
+  <tr><td>Bikash</td><td>Seen</td><td>2</td><td>−3 to Asha, +2 from Chiran = −1</td><td>−3</td><td class="pts">−4</td></tr>
+  <tr><td>Chiran</td><td>Unseen</td><td>0 (Murder)</td><td>−5, −2 = −7</td><td>−10</td><td class="pts">−17</td></tr>
+</table>
+<p>Totals always add up to zero. Keep a running total across rounds; the highest total when you stop wins the night.</p>
+<p><i>The host can change any point value in the lobby before the game starts. Agree on them first.</i></p>
+
+<h2>7. Playing in the app</h2>
+<div class="cols">
+  <div><h3>Moving cards</h3><ul>
+    <li><b>Draw:</b> drag the deck or the discard card toward your hand.</li>
+    <li><b>Throw:</b> drag a card anywhere onto the table. It flies to the pile.</li>
+    <li><b>Arrange:</b> drag cards sideways to sort them.</li>
+  </ul></div>
+  <div><h3>Buttons by your hand</h3><ul>
+    <li><b>Run:</b> pulls out your sequences and tunnelas.</li>
+    <li><b>Dub:</b> pulls out your pairs.</li>
+    <li><b>Arrange:</b> sorts your whole hand into melds.</li>
+  </ul></div>
+  <div><h3>Show</h3><ul>
+    <li>Press <b>Show</b>: the app lifts the cards it suggests. Tap to change them, then confirm.</li>
+    <li>Once seen, the <b>MAAL</b> card glows in the middle of the table and wild cards in your hand get a gold ★.</li>
+  </ul></div>
+  <div><h3>Fun</h3><ul>
+    <li>Pink smiley: Nepali slang, emoji and chat.</li>
+    <li>Tap a friend's face to throw something at them.</li>
+    <li>Top right: every move of the round.</li>
+  </ul></div>
+</div>
+
+<h2>8. Not used in Vandol Edition (for now)</h2>
+<ul>
+  <li><b>Kidnap mode</b>: the winner also takes the Maal of unseen players.</li>
+  <li><b>Alter</b>: one joker counted as extra Maal. <b>Printed jokers</b> as extra wild cards.</li>
+</ul>
+
+<p class="foot">Marriage · Vandol Edition · House Rulebook · Play fair, talk trash, have fun.</p>
+</body>
+</html>

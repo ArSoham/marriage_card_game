@@ -23,9 +23,9 @@ import {
   withDefaults,
 } from "./types";
 
-export const MAX_PLAYERS = 5;
-export const MIN_PLAYERS = 2;
-export const HAND_SIZE = 21;
+const MAX_PLAYERS = 5;
+const MIN_PLAYERS = 2;
+const HAND_SIZE = 21;
 
 export class GameError extends Error {}
 
@@ -554,7 +554,7 @@ export function applyAction(state: RoomState, playerId: string, action: Action, 
 export const exposedTunnelas = (p: PlayerGame) => p.shown.filter((m) => m.exposed && m.kind === "tunnela");
 
 // Melds that use every card left in hand (sequence route) or an eighth dublee (dublee route).
-export function goingOut(seen: "sequences" | "dublees", rest: CardId[], tiplu: CardId): Meld[] | null {
+function goingOut(seen: "sequences" | "dublees", rest: CardId[], tiplu: CardId): Meld[] | null {
   if (seen === "dublees") {
     const d = findDublees(rest, 1);
     return d ? d.slice(0, 1) : null;

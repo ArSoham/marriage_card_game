@@ -19,7 +19,7 @@ const TUNNELA_NAME: Record<keyof TunnelaPoints, string> = {
   jhiplu: "Jhiplu tunnela",
 };
 
-export function tunnelaType(m: Meld, tiplu: CardId | null): keyof TunnelaPoints {
+function tunnelaType(m: Meld, tiplu: CardId | null): keyof TunnelaPoints {
   const r = maalRole(m.cards[0], tiplu);
   return r === "joker" || r === "tiplu" || r === "poplu" || r === "jhiplu" ? r : "normal";
 }
