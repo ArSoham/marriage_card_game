@@ -90,7 +90,7 @@ export function joinRoom(state: RoomState, seat: Seat): RoomState {
 }
 
 function pushLog(s: RoomState, line: string) {
-  s.log = [...s.log, line].slice(-30);
+  s.log = [...s.log, line].slice(-80);
 }
 
 const nameOf = (s: RoomState, i: number) => s.seats[i]?.nickname ?? "?";
@@ -226,6 +226,15 @@ function endRound(s: RoomState, winnerIdx: number | null, byDublees: boolean, fi
       };
     }),
   };
+  s.history = [
+    ...(s.history ?? []),
+    {
+      round: s.round,
+      winnerId,
+      deltas: Object.fromEntries(s.result.players.map((p) => [p.playerId, p.delta])),
+      maal: Object.fromEntries(s.result.players.map((p) => [p.playerId, p.maal + p.tunnelaPoints])),
+    },
+  ].slice(-50);
   s.status = "roundEnd";
   for (const seat of s.seats) seat.ready = seat.playerId === s.hostId;
 }
@@ -286,6 +295,7 @@ export function applyAction(state: RoomState, playerId: string, action: Action, 
         s.result = null;
         s.round = 0;
         s.dealer = -1;
+        s.history = [];
         for (const seat of s.seats) s.scores[seat.playerId] = 0;
         pushLog(s, "Host ended the session: scores reset");
       } else pushLog(s, "Back to the lobby");

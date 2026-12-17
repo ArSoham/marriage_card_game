@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Crown, Maximize2, Minimize2, X } from "lucide-react";
+import { Crown, Maximize2, Minimize2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CardId, cardLabel, parseCard, SUIT_SYMBOL } from "@/lib/game/cards";
 import { MELD_LABEL } from "@/lib/game/melds";
@@ -10,6 +10,7 @@ import { QUICK_CHATS, STICKERS } from "@/lib/stickers";
 import { Avatar } from "./Avatar";
 import { CardBack, MeldChip, PlayingCard } from "./PlayingCard";
 import { StickerFace } from "./StickerFace";
+import { PointsTable } from "./TableExtras";
 
 export async function enterFullscreen() {
   const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
@@ -228,6 +229,10 @@ export function ResultModal({ view, isHost, onNext, onLobby, busy }: { view: Roo
               ))}
             </tbody>
           </table>
+          <div className="mt-3 rounded-2xl bg-black/20 p-2">
+            <div className="mb-1 font-display text-sm font-extrabold uppercase tracking-wider text-marigold">Marriage points table</div>
+            <PointsTable view={view} />
+          </div>
           {winner?.finalMelds && (
             <div className="mt-2 flex flex-wrap items-center gap-1">
               <span className="text-xs text-cream/60">Winning hand:</span>
@@ -273,76 +278,6 @@ function Confetti() {
         />
       ))}
     </div>
-  );
-}
-
-export function InfoSheet({ view, onClose }: { view: RoomView; onClose: () => void }) {
-  const sc = view.settings.scoring;
-  const g = view.game;
-  const maal = view.me?.maal;
-  return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[65] flex items-center justify-center bg-black/60 p-2" onClick={onClose}>
-      <motion.div initial={{ y: 20 }} animate={{ y: 0 }} onClick={(e) => e.stopPropagation()} className="no-scrollbar relative max-h-full w-full max-w-2xl overflow-y-auto rounded-2xl bg-felt-800 p-4 shadow-2xl">
-        <button onClick={onClose} className="absolute right-2 top-2 rounded-full p-2 hover:bg-cream/10" aria-label="Close">
-          <X className="h-5 w-5" />
-        </button>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <h3 className="mb-2 font-display text-xl font-bold text-marigold">Scoreboard</h3>
-            {[...view.seats]
-              .sort((a, b) => b.score - a.score)
-              .map((s) => (
-                <div key={s.playerId} className="flex items-center gap-2 border-b border-cream/10 py-1.5">
-                  <Avatar id={s.avatar} size={26} />
-                  <span className="flex-1 truncate font-bold">{s.nickname}</span>
-                  <span className="font-display text-lg font-bold">{fmt(s.score)}</span>
-                </div>
-              ))}
-            <h3 className="mb-1 mt-4 font-display text-xl font-bold text-marigold">Maal</h3>
-            {g?.tiplu ? (
-              <div className="space-y-1 text-sm">
-                <div className="flex items-center gap-2 [--mini-h:56px]">
-                  <PlayingCard id={g.tiplu} tiplu={g.tiplu} size="mini" />
-                  <div>
-                    <div>
-                      Tiplu <b>{cardLabel(g.tiplu)}</b>
-                    </div>
-                    <div className="text-cream/70">Your maal: {maal?.points ?? 0} pts</div>
-                  </div>
-                </div>
-                {maal?.lines.map((l) => <div key={l} className="text-cream/80">• {l}</div>)}
-              </div>
-            ) : (
-              <p className="text-sm text-cream/60">{g?.tipluChosen ? "Show 3 sequences / tunnelas (or 7 dublees) to see the Tiplu." : "Tiplu not chosen yet."}</p>
-            )}
-          </div>
-          <div className="text-sm">
-            <h3 className="mb-2 font-display text-xl font-bold text-marigold">
-              Rules · <span className="capitalize">{view.settings.mode}</span>
-            </h3>
-            <ul className="space-y-1 text-cream/80">
-              <li>Tiplu: {sc.tiplu.join(" / ")} · Poplu/Jhiplu: {sc.popluJhiplu.join(" / ")}</li>
-              <li>Alter: {sc.alter.join(" / ")} · Man: {sc.man.join(" / ")}</li>
-              <li>Marriage: {sc.marriage[0]} · Two marriages: {sc.marriage[1]}</li>
-              <li>
-                Tunnela: normal {sc.tunnela.normal}, joker {sc.tunnela.joker}, poplu/jhiplu {sc.tunnela.poplu}/{sc.tunnela.jhiplu}, alter {sc.tunnela.alter}, man {sc.tunnela.man}
-              </li>
-              <li>Winner gets {sc.outSeen} from each seen, {sc.outUnseen} from each unseen player</li>
-              <li>8 Dublee bonus: {sc.dubleeBonus} · Man cards: {view.settings.manCards ? "on" : "off"}</li>
-            </ul>
-            <h4 className="mb-1 mt-3 font-display text-lg font-bold">How to play</h4>
-            <ul className="space-y-1 text-cream/70">
-              <li>Tap the stock or discard pile to draw, select a card, then Discard.</li>
-              <li>Before your first draw you can expose Tunnelas (3 identical cards) for points.</li>
-              <li>Show 3 pure sequences / tunnelas, or 7 dublees, to see the Tiplu.</li>
-              <li>After seeing, arrange the rest into sequences (3+ cards), trials and tunnelas, using jokers, and Finish. Dublee players finish with an 8th dublee.</li>
-              <li>Wild after seeing: Tiplu, Poplu, Jhiplu, Alter (same rank and colour), ordinary jokers (same rank, other colour) and Man cards. Jokers can&apos;t complete a dublee.</li>
-              <li>Drag cards to rearrange; tap several to select a combination.</li>
-            </ul>
-          </div>
-        </div>
-      </motion.div>
-    </motion.div>
   );
 }
 

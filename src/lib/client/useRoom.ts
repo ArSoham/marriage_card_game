@@ -118,9 +118,9 @@ export function useRoom(code: string, enabled: boolean) {
   }, [code, accept]);
 
   const react = useCallback(
-    async (kind: string) => {
+    async (kind: string, target?: string) => {
       try {
-        const { reaction } = await api<{ reaction: Reaction }>(`/api/rooms/${code}/react`, { method: "POST", body: { kind } });
+        const { reaction } = await api<{ reaction: Reaction }>(`/api/rooms/${code}/react`, { method: "POST", body: { kind, target } });
         addReactions([{ ...reaction, at: Date.now() }]);
       } catch (e) {
         setError((e as Error).message);

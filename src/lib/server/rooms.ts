@@ -67,13 +67,15 @@ export async function act(code: string, player: PlayerRow, action: Action, actio
   return viewRoom(code, player);
 }
 
-export async function react(code: string, player: PlayerRow, kind: string) {
+export async function react(code: string, player: PlayerRow, kind: string, target?: string) {
   if (!isValidReaction(kind)) throw new GameError("Unknown sticker");
   const store = getStore();
   const room = await store.readRoom(code);
   if (!room?.state.seats.some((s) => s.playerId === player.id)) throw new GameError("Join the table first");
+  const throwing = kind.startsWith("throw:");
+  if (throwing && (!target || target === player.id || !room.state.seats.some((s) => s.playerId === target))) throw new GameError("Pick another player to throw at");
   await store.touch(code, player.id);
-  const r = await store.addReaction(code, player.id, kind, 2500);
+  const r = await store.addReaction(code, player.id, kind, 1500, throwing ? target : null);
   if (!r) throw new GameError("Thamma! Wait a moment before the next sticker");
   ping(code, "reaction", { ...r });
   return { reaction: r };

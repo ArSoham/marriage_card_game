@@ -1,7 +1,7 @@
 import { CardId, maalRole } from "./cards";
 import type { Meld } from "./melds";
 import { countMaal } from "./scoring";
-import type { GameEvent, Phase, RoomState, RoundResult, SeenBy, Settings } from "./types";
+import type { GameEvent, Phase, RoomState, RoundResult, RoundSummary, SeenBy, Settings } from "./types";
 
 export interface SeatView {
   playerId: string;
@@ -49,6 +49,7 @@ export interface RoomView {
   game: GameView | null;
   result: RoundResult | null;
   log: string[];
+  history: RoundSummary[];
 }
 
 // Builds what one player is allowed to see: never other hands, never an unseen Tiplu.
@@ -112,7 +113,8 @@ export function viewFor(state: RoomState, version: number, playerId: string, onl
         }
       : null,
     result: state.status === "roundEnd" ? state.result : null,
-    log: state.log.slice(-12),
+    log: state.log.slice(-60),
+    history: state.history ?? [],
   };
 }
 

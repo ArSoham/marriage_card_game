@@ -12,6 +12,7 @@ export interface Reaction {
   playerId: string;
   kind: string;
   at: number;
+  target?: string | null;
 }
 
 export interface Store {
@@ -26,7 +27,7 @@ export interface Store {
   ): Promise<{ out: T; version: number; changed: boolean }>;
   touch(code: string, playerId: string): Promise<void>;
   onlineSince(code: string, seconds: number): Promise<Set<string>>;
-  addReaction(code: string, playerId: string, kind: string, cooldownMs: number): Promise<Reaction | null>;
+  addReaction(code: string, playerId: string, kind: string, cooldownMs: number, target?: string | null): Promise<Reaction | null>;
   recentReactions(code: string, ms: number): Promise<Reaction[]>;
 }
 
@@ -62,6 +63,7 @@ create table if not exists vandol.reactions (
   room_code text not null,
   player_id uuid not null,
   kind text not null,
+  target uuid,
   created_at timestamptz not null default now()
 );
 create index if not exists reactions_room_time on vandol.reactions (room_code, created_at);
@@ -77,8 +79,10 @@ function pgStore(url: string): Store {
   let ready: Promise<unknown> | null = null;
   // DDL locks whole tables, so only run it when the tables are missing (a lock-free check).
   const setup = async () => {
-    const [r] = await sql`select to_regclass('vandol.reactions') is not null as ok`;
+    const [r] = await sql`select to_regclass('vandol.reactions') is not null as ok,
+      exists (select 1 from information_schema.columns where table_schema = 'vandol' and table_name = 'reactions' and column_name = 'target') as target`;
     if (!r.ok) await sql.begin(async (tx) => (await tx`set local lock_timeout = '5s'`, tx.unsafe(SCHEMA)));
+    else if (!r.target) await sql.begin(async (tx) => (await tx`set local lock_timeout = '5s'`, tx`alter table vandol.reactions add column if not exists target uuid`));
   };
   const init = () => (ready ??= setup().catch((e) => ((ready = null), Promise.reject(e))));
   const q = async () => (await init(), sql);
@@ -129,23 +133,23 @@ function pgStore(url: string): Store {
         where room_code = ${code} and last_seen > now() - make_interval(secs => ${seconds})`;
       return new Set(rows.map((r) => r.player_id as string));
     },
-    async addReaction(code, playerId, kind, cooldownMs) {
+    async addReaction(code, playerId, kind, cooldownMs, target) {
       const db = await q();
       const ok = await db`update vandol.presence set last_reaction = now()
         where room_code = ${code} and player_id = ${playerId}
           and (last_reaction is null or last_reaction < now() - make_interval(secs => ${cooldownMs / 1000}))
         returning player_id`;
       if (!ok.length) return null;
-      const [r] = await db`insert into vandol.reactions (room_code, player_id, kind) values (${code}, ${playerId}, ${kind})
+      const [r] = await db`insert into vandol.reactions (room_code, player_id, kind, target) values (${code}, ${playerId}, ${kind}, ${target ?? null})
         returning id, extract(epoch from created_at) * 1000 as at`;
       if (Math.random() < 0.05) await db`delete from vandol.reactions where created_at < now() - interval '1 hour'`;
-      return { id: Number(r.id), playerId, kind, at: Number(r.at) };
+      return { id: Number(r.id), playerId, kind, at: Number(r.at), target: target ?? null };
     },
     async recentReactions(code, ms) {
       const db = await q();
-      const rows = await db`select id, player_id, kind, extract(epoch from created_at) * 1000 as at from vandol.reactions
+      const rows = await db`select id, player_id, kind, target, extract(epoch from created_at) * 1000 as at from vandol.reactions
         where room_code = ${code} and created_at > now() - make_interval(secs => ${ms / 1000}) order by id`;
-      return rows.map((r) => ({ id: Number(r.id), playerId: r.player_id, kind: r.kind, at: Number(r.at) }));
+      return rows.map((r) => ({ id: Number(r.id), playerId: r.player_id, kind: r.kind, at: Number(r.at), target: r.target ?? null }));
     },
   };
 }
@@ -212,11 +216,11 @@ function memStore(): Store {
       for (const [k, t] of m.seen) if (k.startsWith(code + ":") && Date.now() - t < seconds * 1000) out.add(k.slice(code.length + 1));
       return out;
     },
-    async addReaction(code, playerId, kind, cooldownMs) {
+    async addReaction(code, playerId, kind, cooldownMs, target) {
       const key = `${code}:${playerId}`;
       if (Date.now() - (m.lastReaction.get(key) ?? 0) < cooldownMs) return null;
       m.lastReaction.set(key, Date.now());
-      const r = { id: m.nextId++, playerId, kind, at: Date.now() };
+      const r = { id: m.nextId++, playerId, kind, at: Date.now(), target: target ?? null };
       m.reactions.set(code, [...(m.reactions.get(code) ?? []).filter((x) => Date.now() - x.at < 60_000), r]);
       return r;
     },

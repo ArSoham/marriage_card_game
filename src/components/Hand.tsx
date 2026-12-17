@@ -1,7 +1,7 @@
 "use client";
 
-import { Reorder } from "framer-motion";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { animate, motion, useMotionValue, type PanInfo } from "framer-motion";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CardId, parseCard } from "@/lib/game/cards";
 import { PlayingCard } from "./PlayingCard";
 
@@ -41,6 +41,12 @@ export function useHandOrder(key: string, hand: CardId[]) {
   return [order, setOrder] as const;
 }
 
+// True when a screen point is over the element with this id (with some slack for fingers).
+export function overElement(id: string, point: { x: number; y: number }, slack = 24) {
+  const r = document.getElementById(id)?.getBoundingClientRect();
+  return !!r && point.x > r.left - slack && point.x < r.right + slack && point.y > r.top - slack && point.y < r.bottom + slack;
+}
+
 interface Props {
   order: CardId[];
   setOrder: (o: CardId[]) => void;
@@ -49,18 +55,24 @@ interface Props {
   tiplu: CardId | null;
   locked?: CardId | null;
   glow?: boolean;
+  canDiscard: boolean;
+  onDiscard: (c: CardId) => void;
+  onHoverDiscard?: (over: boolean) => void;
+  hidden?: CardId | null;
 }
 
-export function Hand({ order, setOrder, selected, toggle, tiplu, locked, glow }: Props) {
+// The player's fan of cards: drag sideways to rearrange, drag up onto the discard pile to throw, tap to select.
+export function Hand({ order, setOrder, selected, toggle, tiplu, locked, glow, canDiscard, onDiscard, onHoverDiscard, hidden }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  const [dims, setDims] = useState({ w: 600, cardW: 50 });
+  const [dims, setDims] = useState({ w: 600, cardW: 50, cardH: 72 });
+  const [drag, setDrag] = useState<{ id: CardId; to: number } | null>(null);
 
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
     const measure = () => {
       const cardH = Math.min(128, Math.max(62, window.innerHeight * 0.21));
-      setDims({ w: el.clientWidth, cardW: cardH * 0.7 });
+      setDims({ w: el.clientWidth, cardW: cardH * 0.7, cardH });
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -68,36 +80,116 @@ export function Hand({ order, setOrder, selected, toggle, tiplu, locked, glow }:
     return () => ro.disconnect();
   }, []);
 
-  const n = order.length;
+  const cards = order.filter((c) => c !== hidden);
+  const n = cards.length;
   const step = n > 1 ? Math.min(dims.cardW + 4, (dims.w - dims.cardW - 8) / (n - 1)) : dims.cardW;
-  const overlap = step - dims.cardW;
+  const start = (dims.w - (dims.cardW + (n - 1) * step)) / 2;
+  const indexAt = (x: number) => Math.max(0, Math.min(n - 1, Math.round((x - start) / step)));
+
+  // Where each card sits right now, making room for the one being dragged.
+  const slots = useMemo(() => {
+    if (!drag) return new Map(cards.map((c, i) => [c, i]));
+    const rest = cards.filter((c) => c !== drag.id);
+    rest.splice(drag.to, 0, drag.id);
+    return new Map(rest.map((c, i) => [c, i]));
+  }, [cards, drag]);
 
   return (
-    <div ref={box} className={`relative h-full w-full ${glow ? "rounded-t-2xl bg-marigold/10" : ""}`}>
-      <Reorder.Group axis="x" values={order} onReorder={setOrder} className="absolute bottom-1 left-1/2 flex -translate-x-1/2 items-end" as="div">
-        {order.map((c, i) => {
-          const isSel = selected.includes(c);
-          return (
-            <Reorder.Item
-              key={c}
-              value={c}
-              as="div"
-              initial={{ y: -60, opacity: 0 }}
-              animate={{ y: isSel ? -16 : 0, opacity: 1 }}
-              transition={{ type: "spring", stiffness: 500, damping: 34 }}
-              whileDrag={{ scale: 1.08, zIndex: 50 }}
-              onTap={() => toggle(c)}
-              style={{ marginLeft: i === 0 ? 0 : overlap, zIndex: i }}
-              className="relative touch-none"
-            >
-              <PlayingCard id={c} tiplu={tiplu} selected={isSel} />
-              {locked === c && (
-                <div className="absolute inset-x-0 -top-0.5 rounded-t bg-sindoor px-0.5 text-center text-[9px] font-bold leading-tight text-white">PICKED</div>
-              )}
-            </Reorder.Item>
-          );
-        })}
-      </Reorder.Group>
+    <div ref={box} className={`relative h-full w-full ${glow ? "rounded-t-3xl bg-gradient-to-t from-marigold/25 to-transparent" : ""}`}>
+      {cards.map((c, i) => (
+        <HandCard
+          key={c}
+          id={c}
+          left={start + (slots.get(c) ?? i) * step}
+          z={drag?.id === c ? 200 : (slots.get(c) ?? i)}
+          selected={selected.includes(c)}
+          locked={locked === c}
+          tiplu={tiplu}
+          cardH={dims.cardH}
+          onTap={() => toggle(c)}
+          onDragMove={(x, point) => {
+            const lifted = canDiscard && overElement("discard-drop", point, 56);
+            onHoverDiscard?.(lifted);
+            const to = indexAt(x);
+            setDrag((d) => (d?.id === c && d.to === to ? d : { id: c, to }));
+          }}
+          onDrop={(x, point) => {
+            onHoverDiscard?.(false);
+            setDrag(null);
+            if (canDiscard && overElement("discard-drop", point, 56)) {
+              onDiscard(c);
+              return;
+            }
+            const to = indexAt(x);
+            const rest = cards.filter((k) => k !== c);
+            rest.splice(to, 0, c);
+            const full = hidden && order.includes(hidden) ? [...rest, hidden] : rest;
+            setOrder(full);
+          }}
+        />
+      ))}
     </div>
+  );
+}
+
+function HandCard({
+  id,
+  left,
+  z,
+  selected,
+  locked,
+  tiplu,
+  cardH,
+  onTap,
+  onDragMove,
+  onDrop,
+}: {
+  id: CardId;
+  left: number;
+  z: number;
+  selected: boolean;
+  locked: boolean;
+  tiplu: CardId | null;
+  cardH: number;
+  onTap: () => void;
+  onDragMove: (x: number, point: PanInfo["point"]) => void;
+  onDrop: (x: number, point: PanInfo["point"]) => void;
+}) {
+  const x = useMotionValue(left);
+  const y = useMotionValue(-80);
+  const dragging = useRef(false);
+  const leftNow = useRef(left);
+  leftNow.current = left;
+
+  useEffect(() => {
+    if (!dragging.current) animate(x, left, { type: "spring", stiffness: 520, damping: 38 });
+  }, [left, x]);
+  useEffect(() => {
+    if (!dragging.current) animate(y, selected ? -cardH * 0.18 : 0, { type: "spring", stiffness: 520, damping: 32 });
+  }, [selected, y, cardH]);
+
+  return (
+    <motion.div
+      drag
+      dragMomentum={false}
+      dragElastic={0}
+      onTap={onTap}
+      onDragStart={() => (dragging.current = true)}
+      onDrag={(_, info) => onDragMove(x.get(), info.point)}
+      onDragEnd={(_, info) => {
+        dragging.current = false;
+        onDrop(x.get(), info.point);
+        animate(x, leftNow.current, { type: "spring", stiffness: 520, damping: 38 });
+        animate(y, selected ? -cardH * 0.18 : 0, { type: "spring", stiffness: 520, damping: 32 });
+      }}
+      whileDrag={{ scale: 1.12, rotate: -4 }}
+      style={{ x, y, zIndex: z, touchAction: "none" }}
+      className="absolute bottom-1 left-0 cursor-grab active:cursor-grabbing"
+    >
+      <PlayingCard id={id} tiplu={tiplu} selected={selected} />
+      {locked && (
+        <div className="absolute inset-x-0 -top-0.5 rounded-t bg-sindoor px-0.5 text-center text-[9px] font-bold leading-tight text-white">PICKED</div>
+      )}
+    </motion.div>
   );
 }

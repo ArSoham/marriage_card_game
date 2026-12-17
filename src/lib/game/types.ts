@@ -107,6 +107,14 @@ export interface RoundResult {
   players: PlayerResult[];
 }
 
+// One line of the Marriage points table.
+export interface RoundSummary {
+  round: number;
+  winnerId: string | null;
+  deltas: Record<string, number>;
+  maal: Record<string, number>;
+}
+
 export interface RoomState {
   code: string;
   hostId: string;
@@ -120,4 +128,5 @@ export interface RoomState {
   result: RoundResult | null;
   log: string[];
   actionIds: string[];
+  history?: RoundSummary[];
 }
