@@ -291,9 +291,9 @@ export function GameTable({ room, view }: { room: Room; view: RoomView }) {
           ))}
         </div>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <div className="-mt-[17%] flex flex-col items-center">
-            <div className="felt-mark font-display text-[min(7vw,52px)] font-extrabold uppercase leading-none tracking-[0.35em]">Marriage</div>
-            <div className="vandol-mark -mt-1 -rotate-3 font-display text-[min(4vw,30px)] font-extrabold italic leading-none">Vandol Edition</div>
+          <div className="-mt-[17%] flex flex-col items-center short:-mt-[22%]">
+            <div className="felt-mark font-display text-[min(7vw,52px)] font-extrabold uppercase leading-none tracking-[0.35em] short:text-[min(5vw,30px)]">Marriage</div>
+            <div className="vandol-mark -mt-1 -rotate-3 font-display text-[min(3.4vw,30px)] font-extrabold italic leading-none short:text-[min(2.6vw,20px)]">Vandol Edition</div>
           </div>
         </div>
 
