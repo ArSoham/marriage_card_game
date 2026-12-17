@@ -3,12 +3,12 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Crown, Maximize2, Minimize2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { CardId, cardLabel, parseCard, SUIT_SYMBOL } from "@/lib/game/cards";
+import { CardId, cardLabel } from "@/lib/game/cards";
 import { MELD_LABEL } from "@/lib/game/melds";
 import type { RoomView } from "@/lib/game/view";
 import { emojiOf, QUICK_CHATS, slangOf, STICKERS } from "@/lib/stickers";
 import { Avatar } from "./Avatar";
-import { CardBack, MeldChip, PlayingCard, ROLE_STYLE } from "./PlayingCard";
+import { CardBack, MeldChip, PlayingCard } from "./PlayingCard";
 import { StickerFace } from "./StickerFace";
 import { PointsTable } from "./TableExtras";
 
@@ -138,46 +138,27 @@ export function TipluPicker({ count, onPick, busy }: { count: number; onPick: (i
   );
 }
 
-export function TipluReveal({ tiplu, onClose, counts }: { tiplu: CardId; onClose: () => void; counts?: Record<string, number> }) {
-  const c = parseCard(tiplu);
-  const up = (c.rank % 13) + 1;
-  const down = ((c.rank + 11) % 13) + 1;
+export function TipluReveal({ tiplu, onClose }: { tiplu: CardId; onClose: () => void }) {
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 bg-black/70 p-4">
-      <motion.div initial={{ scale: 0.4, rotate: -10 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} className="absolute h-[60vmin] w-[60vmin] rounded-full bg-[radial-gradient(circle,rgba(245,179,1,0.35),transparent_65%)]" />
-      <h2 className="relative font-display text-3xl font-extrabold text-marigold drop-shadow-[0_2px_0_rgba(0,0,0,0.5)]">Maal dekhiyo!</h2>
-      <div className="relative flex items-end gap-3 [--card-h:110px]">
-        {[
-          [`${c.suit}-${down}-0`, "Jhiplu"],
-          [tiplu, "Tiplu"],
-          [`${c.suit}-${up}-0`, "Poplu"],
-        ].map(([id, label], i) => (
-          <motion.div key={label} initial={{ rotateY: 90, y: 20 }} animate={{ rotateY: 0, y: i === 1 ? -12 : 0 }} transition={{ delay: 0.15 * i, type: "spring" }} className="flex flex-col items-center gap-1">
-            <PlayingCard id={id} tiplu={tiplu} />
-            <span className="font-display font-bold">{label}</span>
-          </motion.div>
-        ))}
-      </div>
-      {counts && (
-        <div className="relative flex flex-wrap justify-center gap-1">
-          {(["tiplu", "poplu", "jhiplu", "joker"] as const).map((k, i) => (
-            <motion.span
-              key={k}
-              initial={{ y: 10, opacity: 0 }}
-              animate={{ y: 0, opacity: counts[k] ? 1 : 0.4 }}
-              transition={{ delay: 0.5 + i * 0.08 }}
-              className="rounded-full px-2.5 py-1 text-sm font-extrabold text-white"
-              style={{ background: ROLE_STYLE[k].color }}
-            >
-              {ROLE_STYLE[k].name} {counts[k]}
-            </motion.span>
-          ))}
-        </div>
-      )}
-      <p className="relative max-w-sm text-center text-sm text-cream/80">
-        Tiplu, Poplu and Jhiplu are your Maal and score points. The {cardLabel(tiplu).replace(SUIT_SYMBOL[c.suit], "")}s of the other suits are ordinary jokers (★): wild, no points.
-      </p>
-      <button className="relative rounded-xl bg-marigold px-6 py-2.5 font-bold text-ink">Thik chha</button>
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-3 bg-black/70 p-4">
+      <motion.div
+        initial={{ scale: 0.4 }}
+        animate={{ scale: [1, 1.08, 1], rotate: 360 }}
+        transition={{ rotate: { duration: 14, repeat: Infinity, ease: "linear" }, scale: { duration: 2, repeat: Infinity } }}
+        className="absolute h-[70vmin] w-[70vmin] rounded-full bg-[conic-gradient(from_0deg,rgba(245,179,1,0.35),transparent_15%,rgba(245,179,1,0.35)_30%,transparent_45%,rgba(245,179,1,0.35)_60%,transparent_75%,rgba(245,179,1,0.35)_90%,transparent)] blur-[2px]"
+      />
+      <motion.h2
+        initial={{ scale: 3, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 220, damping: 12 }}
+        className="relative font-display text-6xl font-extrabold tracking-[0.25em] text-amber-300 drop-shadow-[0_4px_0_#7c2d12]"
+      >
+        MAAL
+      </motion.h2>
+      <motion.div initial={{ rotateY: 180, scale: 0.5 }} animate={{ rotateY: 0, scale: 1 }} transition={{ delay: 0.25, type: "spring", stiffness: 160, damping: 14 }} className="relative [--card-h:min(42dvh,190px)]">
+        <PlayingCard id={tiplu} className="shadow-[0_0_40px_10px_rgba(245,179,1,0.6)]" />
+      </motion.div>
+      <button className="relative rounded-xl bg-marigold px-8 py-2.5 font-display text-lg font-extrabold text-ink shadow-[0_4px_0_#92400e]">Thik chha</button>
     </motion.div>
   );
 }

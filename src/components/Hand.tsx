@@ -48,6 +48,12 @@ export function useHandGroups(key: string, hand: CardId[], tiplu: CardId | null)
   return { groups, setGroups };
 }
 
+// True when a dragged card is up on the table, above the hand: dropping it there throws it.
+export function onTable(point: { x: number; y: number }) {
+  const r = document.getElementById("hand-zone")?.getBoundingClientRect();
+  return !!r && point.y < r.top - 6;
+}
+
 // True when a screen point is over the element with this id (with some slack for fingers).
 export function overElement(id: string, point: { x: number; y: number }, slack = 24) {
   const r = document.getElementById(id)?.getBoundingClientRect();
@@ -128,6 +134,8 @@ interface Props {
   onHoverDiscard?: (over: boolean) => void;
   hidden?: CardId | null;
   deal?: boolean;
+  picking?: Set<CardId> | null;
+  onPick?: (c: CardId) => void;
 }
 
 interface CardApi {
@@ -135,10 +143,11 @@ interface CardApi {
   drop: (c: CardId, x: number, point: PanInfo["point"]) => "discard" | "stay";
   discardTarget: () => { x: number; y: number; scale: number } | null;
   discard: (c: CardId) => void;
+  pick: (c: CardId) => void;
 }
 
 // The player's hand: drag sideways to reorder or regroup, drag up onto the discard pile to throw.
-export function Hand({ groups, setGroups, tiplu, locked, glow, canDiscard, onDiscard, onHoverDiscard, hidden, deal }: Props) {
+export function Hand({ groups, setGroups, tiplu, locked, glow, canDiscard, onDiscard, onHoverDiscard, hidden, deal, picking, onPick }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [dims, setDims] = useState({ w: 600, cardW: 50, cardH: 72 });
   const [drag, setDrag] = useState<{ id: CardId; slot: Slot } | null>(null);
@@ -169,7 +178,7 @@ export function Hand({ groups, setGroups, tiplu, locked, glow, canDiscard, onDis
   const api = useRef<CardApi>(null!);
   api.current = {
     move(c, x, point) {
-      onHoverDiscard?.(canDiscard && overElement("discard-drop", point, 56));
+      onHoverDiscard?.(canDiscard && onTable(point));
       const rest = without(visible, c);
       const slots = slotsFor(rest, layout(rest, dims.w, dims.cardW));
       if (!slots.length) return;
@@ -180,7 +189,7 @@ export function Hand({ groups, setGroups, tiplu, locked, glow, canDiscard, onDis
       onHoverDiscard?.(false);
       const target = drag?.id === c ? drag.slot : null;
       setDrag(null);
-      if (canDiscard && overElement("discard-drop", point, 56)) return "discard";
+      if (canDiscard && onTable(point)) return "discard";
       const rest = without(visible, c);
       const slots = slotsFor(rest, layout(rest, dims.w, dims.cardW));
       const slot = target ?? (slots.length ? nearest(slots, x) : null);
@@ -199,6 +208,7 @@ export function Hand({ groups, setGroups, tiplu, locked, glow, canDiscard, onDis
       return { x: pile.left - me.left, y: pile.top - (me.bottom - 4 - dims.cardH), scale: pile.height / dims.cardH };
     },
     discard: onDiscard,
+    pick: (c) => onPick?.(c),
   };
 
   return (
@@ -213,6 +223,8 @@ export function Hand({ groups, setGroups, tiplu, locked, glow, canDiscard, onDis
           tiplu={tiplu}
           cardH={dims.cardH}
           dealFrom={deal ? { x: dims.w / 2 - dims.cardW / 2, delay: i * 0.035 } : undefined}
+          pickMode={!!picking}
+          picked={!!picking?.has(c)}
           api={api}
         />
       ))}
@@ -228,6 +240,8 @@ const HandCard = memo(function HandCard({
   tiplu,
   cardH,
   dealFrom,
+  pickMode,
+  picked,
   api,
 }: {
   id: CardId;
@@ -237,6 +251,8 @@ const HandCard = memo(function HandCard({
   tiplu: CardId | null;
   cardH: number;
   dealFrom?: { x: number; delay: number };
+  pickMode: boolean;
+  picked: boolean;
   api: React.RefObject<CardApi>;
 }) {
   const x = useMotionValue(dealFrom ? dealFrom.x : left);
@@ -245,6 +261,7 @@ const HandCard = memo(function HandCard({
   const scale = useMotionValue(1);
   const opacity = useMotionValue(0);
   const busy = useRef(true);
+  const sizeTo = useRef(1);
   const leftNow = useRef(left);
   leftNow.current = left;
 
@@ -267,18 +284,32 @@ const HandCard = memo(function HandCard({
   useEffect(() => {
     if (!busy.current) animate(x, left, SLIDE);
   }, [left, x]);
+  // Cards chosen for a Show pop up out of the hand.
+  useEffect(() => {
+    if (!busy.current) animate(y, picked ? -cardH * 0.22 : 0, SLIDE);
+  }, [picked, y, cardH]);
 
   return (
     <motion.div
-      drag
+      drag={!pickMode}
+      onTap={() => pickMode && api.current.pick(id)}
       dragMomentum={false}
       dragElastic={0}
       onDragStart={() => {
         busy.current = true;
+        sizeTo.current = 1.1;
         animate(scale, 1.1, { duration: 0.12 });
         animate(rotate, -3, { duration: 0.12 });
       }}
-      onDrag={(_, info) => api.current.move(id, x.get(), info.point)}
+      onDrag={(_, info) => {
+        api.current.move(id, x.get(), info.point);
+        // Shrink a little over the table to show it will be thrown.
+        const target = onTable(info.point) ? 0.85 : 1.1;
+        if (sizeTo.current !== target) {
+          sizeTo.current = target;
+          animate(scale, target, { duration: 0.15 });
+        }
+      }}
       onDragEnd={(_, info) => {
         const where = api.current.drop(id, x.get(), info.point);
         if (where === "discard") {
@@ -301,7 +332,7 @@ const HandCard = memo(function HandCard({
       style={{ x, y, rotate, scale, opacity, zIndex: z, touchAction: "none", transformOrigin: "top left", willChange: "transform" }}
       className="absolute bottom-1 left-0 cursor-grab active:cursor-grabbing"
     >
-      <PlayingCard id={id} tiplu={tiplu} />
+      <PlayingCard id={id} tiplu={tiplu} selected={picked} />
       {locked && <div className="absolute inset-x-0 -top-0.5 rounded-t bg-sindoor px-0.5 text-center text-[9px] font-bold leading-tight text-white">PICKED</div>}
     </motion.div>
   );

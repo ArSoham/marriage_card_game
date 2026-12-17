@@ -25,7 +25,7 @@ To play with friends on the same Wi-Fi: `npm run dev -- -H 0.0.0.0` and share `h
 
 ## How it works
 
-- `src/lib/game/`: pure rules engine (melds, Tiplu/Maal, turn validation, scoring for Standard/Kidnap) and
+- `src/lib/game/`: pure rules engine (melds, Tiplu/Maal, turn validation, scoring for Murder mode) and
   `view.ts`, which builds each player's private view: opponents' hands and an unseen Tiplu never leave the server.
 - `src/lib/server/`: storage. Every action runs inside a Postgres transaction holding a row lock (`select … for update`),
   so simultaneous clicks can't double-draw; action ids make retries idempotent.
@@ -44,11 +44,11 @@ To play with friends on the same Wi-Fi: `npm run dev -- -H 0.0.0.0` and share `h
   Seen players can't pick up a discarded wild card.
 - Default points (editable): Tiplu 3, two 7 · Poplu/Jhiplu 2/5/10 · Marriage 10, two 30 · winner gets 3 from each
   seen and 10 from each unseen player (+5 each for 8 dublees). Only seen players score Maal.
-- Modes: Standard, Kidnap (winner also takes unseen players' Maal).
+- Mode: Murder only (unseen players' Maal doesn't count).
 
 ## Playing
 
-- Everything is dragged: deck or discard card into your hand to draw, a card onto the pile to throw.
+- Everything is dragged: deck or discard card into your hand to draw, a card anywhere onto the table to throw (it flies to the pile).
   Throwing your last card when everything is melded finishes the round.
 - Run / Dub / Arrange (left of your hand) separate sequences, dublees, or arrange all melds.
 - Top bar: Maal (after seeing), move history (top right), points, and the fun panel (Nepali slang, emoji, chat).

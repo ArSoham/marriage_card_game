@@ -38,13 +38,13 @@ export const DEFAULT_SCORING: Scoring = {
   dubleeBonus: 5,
 };
 
-export const DEFAULT_SETTINGS: Settings = { mode: "standard", manCards: false, scoring: DEFAULT_SCORING };
+export const DEFAULT_SETTINGS: Settings = { mode: "murder", manCards: false, scoring: DEFAULT_SCORING };
 
 // Fills in values missing from rooms saved by older versions.
 export function withDefaults(s: Settings): Settings {
   const sc = { ...DEFAULT_SCORING, ...s?.scoring };
   return {
-    mode: s?.mode === "kidnap" ? "kidnap" : "standard",
+    mode: "murder",
     manCards: false,
     scoring: {
       tiplu: sc.tiplu,

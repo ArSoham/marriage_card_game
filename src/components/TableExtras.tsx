@@ -192,8 +192,8 @@ function Rules({ view }: { view: RoomView }) {
         <ul className="list-disc space-y-1 pl-5">
           <li>3 decks, 156 cards, no printed jokers. Everyone gets 21 cards.</li>
           <li>Dealt a tunnela (3 identical cards)? Expose it before your first draw to earn tunnela points ({t.normal} for a normal one). Hidden tunnelas earn nothing.</li>
-          <li>Your turn: drag a card from the deck or the discard pile into your hand, then drag one card onto the discard pile. You can&apos;t throw back the card you just picked up.</li>
-          <li>Show 3 pure sequences or tunnelas (or 7 dublees) to see the Maal. The first to show picks the Tiplu at random.</li>
+          <li>Your turn: drag a card from the deck or the discard pile into your hand, then drag one card anywhere onto the table to throw it. You can&apos;t throw back the card you just picked up.</li>
+          <li>Press Show and pick the cards: 3 pure sequences or tunnelas (or 7 dublees) to see the Maal. The first to show picks the Tiplu at random.</li>
           <li>After seeing, make 4 more 3-card melds and throw your last card to go out (or complete an 8th dublee). After seeing you can&apos;t pick up a discarded wild card.</li>
         </ul>
       </section>
@@ -220,7 +220,7 @@ function Rules({ view }: { view: RoomView }) {
           <li>Only players who have seen score their Maal and tunnelas.</li>
           <li>Everyone settles Maal differences with everyone else.</li>
           <li>The winner gets {sc.outSeen} from each seen player and {sc.outUnseen} from each unseen one (+{sc.dubleeBonus} each when going out with 8 dublees).</li>
-          {view.settings.mode === "kidnap" && <li>Kidnap: the winner also takes the Maal of unseen players.</li>}
+          <li>Murder mode: the Maal of players who haven&apos;t seen doesn&apos;t count at all.</li>
         </ul>
       </section>
     </div>

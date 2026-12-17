@@ -2,9 +2,8 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { History, Send, Volume2, VolumeX, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CardId } from "@/lib/game/cards";
-import { maalCounts } from "@/lib/game/groups";
 import type { Meld } from "@/lib/game/melds";
 import { tunnelaValue } from "@/lib/game/scoring";
 import type { Move, Scoring } from "@/lib/game/types";
@@ -12,49 +11,8 @@ import type { RoomView } from "@/lib/game/view";
 import { EMOJIS, SLANGS, STICKERS } from "@/lib/stickers";
 import { play, setSound, useSoundOn } from "@/lib/client/sound";
 import { Avatar } from "./Avatar";
-import { CardBack, PlayingCard, ROLE_STYLE } from "./PlayingCard";
+import { CardBack, PlayingCard } from "./PlayingCard";
 import { StickerFace } from "./StickerFace";
-
-const KINDS = ["tiplu", "poplu", "jhiplu", "joker"] as const;
-
-// Maal, only for a player who has seen the Tiplu: the Tiplu itself, what you hold, and your points.
-export function MaalSection({ view, toWin }: { view: RoomView; toWin: number | null }) {
-  const me = view.me!;
-  const tiplu = view.game?.tiplu ?? null;
-  const mine = useMemo(() => [...me.hand, ...view.seats[me.seat].shown.flatMap((m) => m.cards)], [me.hand, me.seat, view.seats]);
-  const counts = useMemo(() => maalCounts(mine, tiplu), [mine, tiplu]);
-  if (!tiplu) return null;
-  const points = (me.maal?.points ?? 0) + (me.maal?.tunnelaPoints ?? 0);
-  return (
-    <motion.div
-      initial={{ y: -20, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      className="flex min-w-0 items-center gap-1.5 rounded-full border border-amber-300/70 bg-black/55 py-0.5 pl-1 pr-2 shadow-[0_0_16px_rgba(245,179,1,0.3)]"
-    >
-      <span className="font-display text-[10px] font-extrabold uppercase tracking-widest text-amber-300">Maal</span>
-      <div className="[--mini-h:34px]">
-        <PlayingCard id={tiplu} tiplu={tiplu} size="mini" />
-      </div>
-      <div className="flex min-w-0 items-center gap-0.5 overflow-hidden">
-        {KINDS.map((k) => (
-          <motion.span
-            key={`${k}-${counts[k]}`}
-            initial={{ scale: 1.5 }}
-            animate={{ scale: 1 }}
-            className={`flex items-center gap-0.5 rounded-full px-1.5 text-[10px] font-extrabold leading-4 text-white ${counts[k] ? "" : "opacity-35"}`}
-            style={{ background: ROLE_STYLE[k].color }}
-            title={ROLE_STYLE[k].name}
-          >
-            <span className="max-sm:hidden">{ROLE_STYLE[k].name}</span>
-            <span className="sm:hidden">{ROLE_STYLE[k].tag}</span> {counts[k]}
-          </motion.span>
-        ))}
-      </div>
-      <span className="shrink-0 font-display text-sm font-extrabold text-amber-300">{points} pts</span>
-      {toWin !== null && <span className={`shrink-0 text-[10px] font-bold ${toWin === 0 ? "text-emerald-300" : "text-white/70"}`}>{toWin === 0 ? "· finish!" : `· ${toWin} to win`}</span>}
-    </motion.div>
-  );
-}
 
 // Tunnela points a player earns for tunnelas exposed at the start (paid once they have seen).
 export function tunnelaBonus(shown: Meld[], tiplu: CardId | null, s: Scoring) {

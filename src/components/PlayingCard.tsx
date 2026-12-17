@@ -5,6 +5,8 @@ import { CardId, isMan, maalRole, parseCard, RANK_LABEL, Suit } from "@/lib/game
 
 const RED = new Set(["H", "D"]);
 // Each special card gets its own colour so Maal is readable at a glance.
+const WILD = { tag: "★", name: "Maal", color: "#f5b301", ring: "#f5b301" };
+
 export const ROLE_STYLE = {
   tiplu: { tag: "T", name: "Tiplu", color: "#f5b301", ring: "#f5b301" },
   poplu: { tag: "P", name: "Poplu", color: "#f97316", ring: "#f97316" },
@@ -117,7 +119,7 @@ interface Props {
   className?: string;
 }
 
-// A realistic playing card drawn as one SVG; Maal and jokers get a coloured tag for seen players.
+// A realistic playing card drawn as one SVG; wild cards get a gold star for seen players.
 export const PlayingCard = memo(function PlayingCard({ id, tiplu, selected, dim, size = "hand", className = "" }: Props) {
   const h = size === "mini" ? "var(--mini-h)" : "var(--card-h)";
   const role = maalRole(id, tiplu ?? null);
@@ -125,7 +127,8 @@ export const PlayingCard = memo(function PlayingCard({ id, tiplu, selected, dim,
   const c = parseCard(id);
   const suit = c.suit as PlainSuit;
   const color = RED.has(c.suit) ? INK.red : INK.black;
-  const style = role ? ROLE_STYLE[role] : man && tiplu ? ROLE_STYLE.man : null;
+  // Every wild card gets the same gold star: no Tiplu/Poplu/Jhiplu names during play.
+  const style = role || (man && tiplu) ? WILD : null;
   return (
     <div
       className={`relative shrink-0 rounded-[7%/5%] bg-white transition-shadow ${dim ? "brightness-75" : ""} ${className}`}

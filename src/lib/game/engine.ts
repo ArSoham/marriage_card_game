@@ -162,7 +162,8 @@ function validSettings(input: Settings): Settings {
     dubleeBonus: num(sc.dubleeBonus),
   };
   // Unseen maal never counts under the rules, so Murder plays the same as Standard.
-  return { mode: input.mode === "kidnap" ? "kidnap" : "standard", manCards: false, scoring };
+  // Only Murder for now: unseen players' maal never counts.
+  return { mode: "murder", manCards: false, scoring };
 }
 
 function removeCards(hand: CardId[], cards: CardId[]): CardId[] {

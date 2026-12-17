@@ -150,3 +150,28 @@ button:disabled {
   --mini-h: clamp(40px, 12dvh, 100px);
   --avatar: clamp(36px, 10.5dvh, 60px);
 }
+
+/* Playful table extras */
+.vandol-mark {
+  color: rgba(253, 213, 106, 0.28);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+  letter-spacing: 0.08em;
+}
+@keyframes felt-float {
+  0%, 100% { transform: translateY(0) rotate(-8deg); }
+  50% { transform: translateY(-14px) rotate(8deg); }
+}
+.felt-floater { animation: felt-float 9s ease-in-out infinite; }
+@keyframes bulb {
+  0%, 100% { background: #fde68a; box-shadow: 0 0 6px 2px rgba(253, 230, 138, 0.9); }
+  50% { background: #b45309; box-shadow: none; }
+}
+.table-bulb { animation: bulb 1.4s ease-in-out infinite; }
+@keyframes maal-glow {
+  0%, 100% { box-shadow: 0 0 0 3px #f5b301, 0 0 14px 4px rgba(245, 179, 1, 0.6); }
+  50% { box-shadow: 0 0 0 3px #fde68a, 0 0 26px 10px rgba(245, 179, 1, 0.9); }
+}
+.maal-glow { animation: maal-glow 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .felt-floater, .table-bulb, .maal-glow { animation: none; }
+}

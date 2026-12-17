@@ -5,7 +5,7 @@ import { Check, Copy, Crown, LogOut, Play, RotateCcw, Settings2, Share2, UserX, 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { RoomView } from "@/lib/game/view";
-import type { GameMode, Settings } from "@/lib/game/types";
+import type { Settings } from "@/lib/game/types";
 import type { useRoom } from "@/lib/client/useRoom";
 import { Avatar, Watermark } from "./Avatar";
 import { Title } from "./EntryPanel";
@@ -13,10 +13,6 @@ import { FullscreenButton } from "./Overlays";
 
 type Room = ReturnType<typeof useRoom>;
 
-const MODES: { id: GameMode; name: string; desc: string }[] = [
-  { id: "standard", name: "Standard", desc: "Seen players ko maal matra count hunchha" },
-  { id: "kidnap", name: "Kidnap", desc: "Jitne le unseen ko maal pani lagchha" },
-];
 
 export function Lobby({ room, view }: { room: Room; view: RoomView }) {
   const router = useRouter();
@@ -64,7 +60,7 @@ export function Lobby({ room, view }: { room: Room; view: RoomView }) {
             {copied ? "Copied!" : "Copy invite link"}
           </button>
           <button onClick={() => setShowSettings((v) => !v)} className="flex items-center gap-2 rounded-xl bg-cream/10 px-4 py-3 font-bold">
-            <Settings2 className="h-5 w-5" /> Rules: <span className="text-marigold">{view.settings.mode === "kidnap" ? "Kidnap" : "Standard"}</span>
+            <Settings2 className="h-5 w-5" /> Rules: <span className="text-marigold">Murder</span>
           </button>
           <button onClick={leave} className="ml-auto flex items-center gap-2 rounded-xl bg-sindoor/80 px-4 py-3 font-bold">
             <LogOut className="h-5 w-5" /> Leave
@@ -176,18 +172,9 @@ function SettingsPanel({ view, room, editable }: { view: RoomView; room: Room; e
   return (
     <motion.section initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
       <div className="space-y-4 rounded-2xl bg-felt-900/80 p-4">
-        <div className="grid gap-2 sm:grid-cols-2">
-          {MODES.map((m) => (
-            <button
-              key={m.id}
-              disabled={!editable}
-              onClick={() => setDraft((d) => ({ ...d, mode: m.id }))}
-              className={`rounded-xl border-2 p-3 text-left ${(draft.mode === "murder" ? "standard" : draft.mode) === m.id ? "border-marigold bg-marigold/15" : "border-cream/10"}`}
-            >
-              <div className="font-display text-lg font-bold">{m.name}</div>
-              <div className="text-sm text-cream/70">{m.desc}</div>
-            </button>
-          ))}
+        <div className="rounded-xl border-2 border-marigold bg-marigold/15 p-3">
+          <div className="font-display text-lg font-bold">Murder</div>
+          <div className="text-sm text-cream/70">Unseen player ko maal count hudaina</div>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {SCORE_FIELDS.map((f) => (
